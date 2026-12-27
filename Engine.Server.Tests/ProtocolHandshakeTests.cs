@@ -10,7 +10,7 @@ using Xunit;
 
 public sealed class ProtocolHandshakeTests
 {
-    private const string ExpectedFingerprint = "226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c";
+    private const string ExpectedFingerprint = "1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c";
 
     [Fact]
     public void HandshakeCodec_RoundTripsHelloWelcomeAndRejected()

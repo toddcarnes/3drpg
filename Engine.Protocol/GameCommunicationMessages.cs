@@ -59,6 +59,10 @@ public sealed class GameChatRequest
     /// <summary>Gets or sets message text.</summary>
     [Key(4)]
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional in-character language id; recipients who do not know it see an unintelligible notice.</summary>
+    [Key(5)]
+    public string? LanguageId { get; set; }
 }
 
 /// <summary>Stamped in-game chat message event.</summary>
@@ -112,6 +116,14 @@ public sealed class GameChatMessageEvent
     /// <summary>Gets or sets whether this is a server-authored system notice.</summary>
     [Key(11)]
     public bool IsSystem { get; set; }
+
+    /// <summary>Gets or sets optional language id used for this message.</summary>
+    [Key(12)]
+    public string? LanguageId { get; set; }
+
+    /// <summary>Gets or sets optional display name of the language used for this message.</summary>
+    [Key(13)]
+    public string? LanguageName { get; set; }
 }
 
 /// <summary>Request fetching visible in-game chat history.</summary>

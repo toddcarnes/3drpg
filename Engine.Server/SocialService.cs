@@ -327,6 +327,41 @@ public sealed class SocialService
         }
     }
 
+    /// <summary>Updates a profile's display name while preserving login username and friend tag.</summary>
+    /// <param name="playerId">Profile/player id.</param>
+    /// <param name="displayName">New display name (trimmed, 1-32 printable characters).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Updated profile result.</returns>
+    public async Task<SocialOperationResult> UpdateDisplayNameAsync(Guid playerId, string displayName, CancellationToken cancellationToken = default)
+    {
+        var cleaned = (displayName ?? string.Empty).Trim();
+        if (cleaned.Length < 1 || cleaned.Length > 32 || cleaned.Any(char.IsControl))
+        {
+            return new SocialOperationResult(false, ErrorCode: "invalid_display_name", Error: "Display name must be 1-32 printable characters.");
+        }
+
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(this.databasePath, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            await using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE profiles SET display_name = $name WHERE player_id = $id";
+            update.Parameters.AddWithValue("$name", cleaned);
+            update.Parameters.AddWithValue("$id", playerId.ToString());
+            if (await update.ExecuteNonQueryAsync(cancellationToken) == 0)
+            {
+                return new SocialOperationResult(false, ErrorCode: "profile_not_found", Error: "Profile was not found.");
+            }
+
+            return new SocialOperationResult(true, await ReadProfileAsync(connection, playerId, cancellationToken));
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
     /// <summary>Gets a profile by player id.</summary>
     /// <param name="playerId">Player id.</param>
     /// <param name="cancellationToken">Cancellation token.</param>

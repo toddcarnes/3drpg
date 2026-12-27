@@ -136,17 +136,17 @@ public sealed class SessionAuthorityServerTests : IDisposable
         }));
         Assert.Equal("not_owner", otherOwnedLoad.Code);
 
-        // A live session blocks load/delete of its active slot, but host manual save still works.
+        // A live session blocks load/delete of its active slot (Save As kept the original active slot), but host manual save still works.
         var inUseLoad = Assert.IsType<SaveFailedEvent>(await this.runtime.HandleAsync(new LoadGameRequest
         {
             PlayerId = owner.PlayerId,
-            SaveId = "owned-slot",
+            SaveId = started.SaveId,
         }));
         Assert.Equal("save_in_use", inUseLoad.Code);
         var inUseDelete = Assert.IsType<SaveFailedEvent>(await this.runtime.HandleAsync(new DeleteSaveRequest
         {
             PlayerId = owner.PlayerId,
-            SaveId = "owned-slot",
+            SaveId = started.SaveId,
         }));
         Assert.Equal("save_in_use", inUseDelete.Code);
         var resave = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
@@ -222,7 +222,9 @@ public sealed class SessionAuthorityServerTests : IDisposable
             PlayerId = host.PlayerId,
             GameId = coop.GameId,
         }));
-        Assert.Equal("coop-slot", hostSaveDefault.SaveId);
+        // Save As to coop-slot kept the original active autosave slot; default save still targets that original slot (#142).
+        Assert.Equal(coop.Session.SaveId, hostSaveDefault.SaveId);
+        Assert.NotEqual("coop-slot", hostSaveDefault.SaveId);
 
         var other = await this.CreateProfileAsync("other-owner");
         await this.runtime.SaveManager.SaveSlotAsync(
@@ -1297,6 +1299,84 @@ public sealed class SessionAuthorityServerTests : IDisposable
         _ = checkpointSave;
     }
 
+    [Fact]
+    public async Task GameChat_LanguageModeFiltersUnknownViewersAndValidatesKnowledge()
+    {
+        var coop = await this.StartCoopAsync("langchat");
+        var host = coop.Host;
+        var guest = coop.Guest;
+        var session = coop.Session;
+        var hostCharacterId = session.State.Party.Active.Single(member => member.OwnerId == host.PlayerId).CharacterId;
+        var guestCharacterId = session.State.Party.Active.Single(member => member.OwnerId == guest.PlayerId).CharacterId;
+        var hostCharacter = session.State.Characters[hostCharacterId] with { Languages = new[] { "common", "elvish" } };
+        var guestCharacter = session.State.Characters[guestCharacterId] with { Languages = new[] { "common" } };
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character>(session.State.Characters)
+                {
+                    [hostCharacterId] = hostCharacter,
+                    [guestCharacterId] = guestCharacter,
+                },
+            },
+            markDirty: false);
+
+        var sent = Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "the password is moonrise",
+            LanguageId = "elvish",
+        }));
+        Assert.Equal("elvish", sent.LanguageId);
+        Assert.Equal("Elvish", sent.LanguageName);
+        Assert.Equal("the password is moonrise", sent.Text);
+
+        var hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        var hostCopy = Assert.Single(hostHistory.Messages, message => message.MessageId == sent.MessageId);
+        Assert.Equal("the password is moonrise", hostCopy.Text);
+        Assert.Equal("Elvish", hostCopy.LanguageName);
+
+        var guestHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        var guestCopy = Assert.Single(guestHistory.Messages, message => message.MessageId == sent.MessageId);
+        Assert.DoesNotContain("moonrise", guestCopy.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("do not understand", guestCopy.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Elvish", guestCopy.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Elvish", guestCopy.LanguageName);
+
+        var pushedCopy = this.runtime.TailorGameChatMessage(coop.GameId, guest.PlayerId, sent);
+        Assert.DoesNotContain("moonrise", pushedCopy.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("the password is moonrise", this.runtime.TailorGameChatMessage(coop.GameId, host.PlayerId, sent).Text);
+
+        var guestUnknown = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "hello",
+            LanguageId = "dwarvish",
+        }));
+        Assert.Equal("language_not_known", guestUnknown.Code);
+        var badLanguage = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "hello",
+            LanguageId = "klingon",
+        }));
+        Assert.Equal("language_unknown", badLanguage.Code);
+    }
+
     private async Task<CreateProfileResponse> CreateProfileAsync(string username)
         => Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest
         {
@@ -1332,7 +1412,7 @@ public sealed class SessionAuthorityServerTests : IDisposable
             LobbyId = lobby.Lobby.LobbyId,
             ActivePartyCharacterIds = new[] { vault.Id },
         }));
-        return new SoloStarted(profile, vault, started.GameId);
+        return new SoloStarted(profile, vault, started.GameId, started.SaveId);
     }
 
     private async Task<CoopStarted> StartCoopAsync(string prefix, bool withSpectator = false, bool withLobbyOnly = false)
@@ -1466,7 +1546,7 @@ public sealed class SessionAuthorityServerTests : IDisposable
         return created.Character!;
     }
 
-    private sealed record SoloStarted(CreateProfileResponse Profile, Character Vault, Guid GameId);
+    private sealed record SoloStarted(CreateProfileResponse Profile, Character Vault, Guid GameId, string SaveId);
 
     private sealed record CoopStarted(
         CreateProfileResponse Host,

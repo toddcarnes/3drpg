@@ -964,9 +964,13 @@ public sealed class CombatBonusActionRequest
     [Key(1)]
     public Guid GameId { get; set; }
 
-    /// <summary>Gets or sets bonus action id (second-wind, cunning-dash, cunning-disengage, ...).</summary>
+    /// <summary>Gets or sets bonus action id (second-wind, cunning-dash, cunning-disengage, offhand-attack, ...).</summary>
     [Key(2)]
     public string Action { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional target combatant id for target-requiring bonus actions (offhand-attack).</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
 }
 
 /// <summary>Combatant snapshot for the TUI combat view.</summary>

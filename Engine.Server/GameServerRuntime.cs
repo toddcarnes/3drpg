@@ -461,6 +461,7 @@ public sealed class GameServerRuntime
             CreationNameSuggestionsRequest request => this.HandleCreationNameSuggestions(request),
             CreationFinalizeRequest request => await this.HandleCreationFinalizeAsync(request, cancellationToken),
             AuthenticateProfileRequest request => await this.HandleAuthenticateProfileAsync(request, cancellationToken),
+            UpdateDisplayNameRequest request => await this.HandleUpdateDisplayNameAsync(request, cancellationToken),
             SendFriendRequestMessage request => await this.HandleSendFriendRequestAsync(request, cancellationToken),
             RespondFriendRequestMessage request => await this.HandleRespondFriendRequestAsync(request, cancellationToken),
             RemoveFriendMessage request => await this.HandleRemoveFriendAsync(request, cancellationToken),
@@ -535,6 +536,8 @@ public sealed class GameServerRuntime
             SaveGameRequest request => await this.HandleSaveGameAsync(request, cancellationToken),
             LoadGameRequest request => await this.HandleLoadGameAsync(request, cancellationToken),
             DeleteSaveRequest request => await this.HandleDeleteSaveAsync(request, cancellationToken),
+            ListOrphanedSavesRequest request => await this.HandleListOrphanedSavesAsync(request, cancellationToken),
+            DeleteOrphanedSavesRequest request => await this.HandleDeleteOrphanedSavesAsync(request, cancellationToken),
             RenameSaveRequest request => await this.HandleRenameSaveAsync(request, cancellationToken),
             TagSaveRequest request => await this.HandleTagSaveAsync(request, cancellationToken),
             DuplicateSaveRequest request => await this.HandleDuplicateSaveAsync(request, cancellationToken),
@@ -861,6 +864,7 @@ public sealed class GameServerRuntime
             WorldgenPresetId = worldCreation.WorldgenPresetId,
             WorldName = proceduralMap?.WorldName,
             HostPlayerId = hostPlayerId,
+            MilestoneLeveling = lobby.Settings.MilestoneLeveling,
         };
         if (proceduralRuntime is not null)
         {
@@ -1290,6 +1294,30 @@ public sealed class GameServerRuntime
             Username = result.Profile.Username,
             DisplayName = result.Profile.DisplayName,
             FriendTag = result.Profile.FriendTag,
+        };
+    }
+
+    private async Task<object> HandleUpdateDisplayNameAsync(UpdateDisplayNameRequest request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.UpdateDisplayNameAsync(request.PlayerId, request.DisplayName, cancellationToken);
+        if (!result.Success || result.Profile is null)
+        {
+            return new UpdateDisplayNameResponse
+            {
+                Success = false,
+                DisplayName = string.Empty,
+                Message = result.Error ?? "Could not update display name.",
+            };
+        }
+
+        var profile = result.Profile;
+        return new UpdateDisplayNameResponse
+        {
+            Success = true,
+            DisplayName = profile.DisplayName,
+            Message = $"Display name updated to '{profile.DisplayName}'. Future lobbies and chats will use it (username and friend tag unchanged).",
+            Username = profile.Username,
+            FriendTag = profile.FriendTag,
         };
     }
 
@@ -1913,6 +1941,26 @@ public sealed class GameServerRuntime
             return Error("chat_rejected", $"Message exceeds {SessionCommunicationStore.MaxChatLength} characters.");
         }
 
+        string? languageId = null;
+        string? languageName = null;
+        if (!string.IsNullOrWhiteSpace(request.LanguageId))
+        {
+            var requestedLanguage = request.LanguageId.Trim();
+            var sessionContent = session.EffectiveContent ?? this.Content;
+            if (!sessionContent.Languages.TryGetValue(requestedLanguage, out var language))
+            {
+                return Error("language_unknown", $"Unknown language '{requestedLanguage}'.");
+            }
+
+            if (!PlayerKnowsLanguage(session.State, request.PlayerId, language.Id))
+            {
+                return Error("language_not_known", $"Your active character does not know {language.Name}.");
+            }
+
+            languageId = language.Id;
+            languageName = language.Name;
+        }
+
         var now = this.utcClock();
         if (!this.sessionCommunication.TryConsumeRate(request.GameId, request.PlayerId, now))
         {
@@ -1933,6 +1981,8 @@ public sealed class GameServerRuntime
             GameElapsedSeconds = session.State.Clock.ElapsedSeconds,
             TimestampUtcTicks = now.Ticks,
             IsSystem = false,
+            LanguageId = languageId,
+            LanguageName = languageName,
         };
         this.sessionCommunication.AddMessage(request.GameId, message);
         return message;
@@ -1994,10 +2044,73 @@ public sealed class GameServerRuntime
         }
 
         var messages = this.sessionCommunication.GetVisibleHistory(
-            request.GameId,
-            request.PlayerId,
-            viewerRole == SessionParticipantRole.Player);
-        return new GameChatHistoryResponse { Messages = messages.ToArray() };
+                request.GameId,
+                request.PlayerId,
+                viewerRole == SessionParticipantRole.Player)
+            .Select(message => this.TailorGameChatMessage(request.GameId, request.PlayerId, message))
+            .ToArray();
+        return new GameChatHistoryResponse { Messages = messages };
+    }
+
+    /// <summary>Returns a viewer-specific copy of a game chat message with language content hidden when unknown.</summary>
+    /// <param name="gameId">Game id.</param>
+    /// <param name="viewerId">Viewer player id.</param>
+    /// <param name="message">Canonical chat message.</param>
+    /// <returns>Message safe to show to the viewer.</returns>
+    public GameChatMessageEvent TailorGameChatMessage(Guid gameId, Guid viewerId, GameChatMessageEvent message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (string.IsNullOrWhiteSpace(message.LanguageId) ||
+            message.SenderId == viewerId ||
+            !this.sessionParticipants.TryGetValue(gameId, out var participants) ||
+            !participants.ContainsKey(viewerId))
+        {
+            return message;
+        }
+
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+        if (session is null || PlayerKnowsLanguage(session.State, viewerId, message.LanguageId!))
+        {
+            return message;
+        }
+
+        var label = string.IsNullOrWhiteSpace(message.LanguageName) ? message.LanguageId! : message.LanguageName!;
+        return new GameChatMessageEvent
+        {
+            MessageId = message.MessageId,
+            GameId = message.GameId,
+            SenderId = message.SenderId,
+            SenderName = message.SenderName,
+            SenderRole = message.SenderRole,
+            Channel = message.Channel,
+            RecipientId = message.RecipientId,
+            RecipientName = message.RecipientName,
+            Text = $"(you do not understand {label})",
+            GameElapsedSeconds = message.GameElapsedSeconds,
+            TimestampUtcTicks = message.TimestampUtcTicks,
+            IsSystem = message.IsSystem,
+            LanguageId = message.LanguageId,
+            LanguageName = message.LanguageName,
+        };
+    }
+
+    private static bool PlayerKnowsLanguage(GameState state, Guid playerId, string languageId)
+    {
+        foreach (var member in state.Party.Active)
+        {
+            if (member.OwnerId != playerId ||
+                !state.Characters.TryGetValue(member.CharacterId, out var character))
+            {
+                continue;
+            }
+
+            if (character.Languages.Any(language => string.Equals(language, languageId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private object HandleSetPresence(SetPresenceRequest request)
@@ -2693,6 +2806,7 @@ public sealed class GameServerRuntime
 
         if (characterId == Guid.Empty ||
             !state.Exploration.Positions.TryGetValue(characterId, out var position) ||
+            position.Z != sceneDoor.Z ||
             Math.Max(Math.Abs(position.X - sceneDoor.X), Math.Abs(position.Y - sceneDoor.Y)) > 1)
         {
             return this.ActionResult(false, "Move next to the door first.", this.BuildGameSnapshot(state));
@@ -2718,7 +2832,7 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, $"Lockpick failed (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
             }
 
-            var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
+            var unlocked = ExplorationRules.UnlockDoor(advanced, sessionContent, sceneDoor.Id);
             if (!unlocked.Success)
             {
                 return this.ActionResult(false, unlocked.Error ?? "Could not unlock door.", this.BuildGameSnapshot(advanced));
@@ -2746,8 +2860,8 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, $"Failed to bash the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
             }
 
-            var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
-            var opened = unlocked.Success ? ExplorationRules.OpenDoor(unlocked.State, this.Content, sceneDoor.Id) : unlocked;
+            var unlocked = ExplorationRules.UnlockDoor(advanced, sessionContent, sceneDoor.Id);
+            var opened = unlocked.Success ? ExplorationRules.OpenDoor(unlocked.State, sessionContent, sceneDoor.Id) : unlocked;
             if (!opened.Success)
             {
                 return this.ActionResult(false, opened.Error ?? "Could not bash the door open.", this.BuildGameSnapshot(advanced));
@@ -2759,7 +2873,7 @@ public sealed class GameServerRuntime
 
         if (action == "open")
         {
-            var opened = ExplorationRules.OpenDoor(state, this.Content, sceneDoor.Id);
+            var opened = ExplorationRules.OpenDoor(state, sessionContent, sceneDoor.Id);
             if (!opened.Success)
             {
                 return this.ActionResult(false, opened.Error ?? "Could not open door.", this.BuildGameSnapshot(state));
@@ -4298,6 +4412,7 @@ public sealed class GameServerRuntime
             "search" => CombatActionKind.Search,
             "study" => CombatActionKind.Study,
             "utilize" => CombatActionKind.Utilize,
+            "flee" => CombatActionKind.Flee,
             _ => (CombatActionKind?)null,
         };
         if (kind is null)
@@ -4359,6 +4474,20 @@ public sealed class GameServerRuntime
         }
 
         var action = request.Action.Trim().ToLowerInvariant();
+        if (action == "offhand-attack")
+        {
+            if (request.TargetId is not { } targetId || targetId == Guid.Empty)
+            {
+                return this.ActionResult(false, "Off-hand attack requires a target.", this.BuildGameSnapshot(state));
+            }
+
+            var (updated, message, success) = this.ApplyCombatAndAdvance(
+                state,
+                new CombatAction(CombatActionKind.OffhandAttack, actorId, TargetId: targetId));
+            session.SetState(updated);
+            return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+        }
+
         if (action == "second-wind")
         {
             var resources = ProgressionRules.GetFeatureResourceStates(character, this.Content);
@@ -4564,7 +4693,14 @@ public sealed class GameServerRuntime
             var leader = updated.Party.Active
                 .Select(m => updated.Characters.GetValueOrDefault(m.CharacterId))
                 .FirstOrDefault(c => c is not null);
-            if (leader is not null)
+            var livingOpponents = result.State.Combatants.Values.Any(c =>
+                !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0);
+            if (livingOpponents)
+            {
+                messages.Add("You escaped from combat.");
+            }
+
+            if (leader is not null && !livingOpponents)
             {
                 foreach (var deadEnemy in result.State.Combatants.Values.Where(c => !c.IsPlayerCharacter && (c.IsDead || c.Hp <= 0)))
                 {
@@ -5060,6 +5196,10 @@ public sealed class GameServerRuntime
                 "dodging" => $"{actorName} takes the Dodge action.",
                 "dashed" => $"{actorName} Dashes.",
                 "disengaged" => $"{actorName} Disengages.",
+                "fled" => ev.Message == "no visible pursuers"
+                    ? $"{actorName} withdraws from the encounter (no visible pursuers)."
+                    : $"{actorName} flees the encounter ({ev.Amount} vs DC 12).",
+                "flee_failed" => $"{actorName} fails to flee ({ev.Amount} vs DC 12) and wastes the action.",
                 "shove" => $"{actorName} attempts to shove {targetName} (DC {ev.Amount} {ev.Message} save).",
                 "grapple" => $"{actorName} attempts to grapple {targetName} (DC {ev.Amount} {ev.Message} save).",
                 "helped" => $"{actorName} helps {targetName}.",
@@ -5067,6 +5207,7 @@ public sealed class GameServerRuntime
                     ? $"{actorName} rolled a Natural 20 on Death Save and regained 1 HP!"
                     : $"{actorName} rolled Death Save ({ev.Amount}): {ev.Message} (successes/failures).",
                 "weapon_mastery" => $"{actorName} [{ev.Message}].",
+                "option_damage" => $"{actorName} deals extra {ev.Amount} damage to {targetName} ({ev.Message}).",
                 "condition_applied" => $"{targetName} is now {ev.Message}.",
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
@@ -6113,6 +6254,17 @@ public sealed class GameServerRuntime
             {
                 bonusActions.Add("cunning-dash");
                 bonusActions.Add("cunning-disengage");
+            }
+
+            var mainHand = InventoryRules.GetEquippedWeapon(currentCharacter.Inventory, content.Items, EquipmentSlot.MainHand);
+            var offHand = InventoryRules.GetEquippedWeapon(currentCharacter.Inventory, content.Items, EquipmentSlot.OffHand);
+            if (mainHand is not null &&
+                offHand is not null &&
+                !string.Equals(mainHand.Entry.InstanceId, offHand.Entry.InstanceId, StringComparison.Ordinal) &&
+                mainHand.Definition.Mechanics?.Weapon?.Properties?.Contains(WeaponProperty.Light) == true &&
+                offHand.Definition.Mechanics?.Weapon?.Properties?.Contains(WeaponProperty.Light) == true)
+            {
+                bonusActions.Add("offhand-attack");
             }
         }
 
@@ -8634,7 +8786,9 @@ public sealed class GameServerRuntime
             return Error("level_up_unavailable", "No active character available to level up.");
         }
 
-        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression);
+        var milestoneAllowed = session.MilestoneLeveling && session.HostPlayerId == request.PlayerId && actor.Level < 20;
+        var progressionSettings = milestoneAllowed ? new ProgressionSettings(MilestoneLeveling: true) : null;
+        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression, progressionSettings);
         if (pending <= 0)
         {
             var nextXp = actor.Level < 20 ? ProgressionRules.GetXpThreshold(actor.Level + 1) : actor.Progression.ExperiencePoints;
@@ -8644,7 +8798,7 @@ public sealed class GameServerRuntime
         var content = session.EffectiveContent ?? this.Content;
         try
         {
-            var options = ProgressionRules.GetLevelUpOptions(actor, content, inCombat: state.ActiveCombat is not null);
+            var options = ProgressionRules.GetLevelUpOptions(actor, content, progressionSettings, inCombat: state.ActiveCombat is not null);
             return new LevelUpOptionsResponse
             {
                 CharacterId = options.CharacterId,
@@ -8698,7 +8852,9 @@ public sealed class GameServerRuntime
             return Error("invalid_level_up_selection", conversionError);
         }
 
-        var evaluation = ProgressionRules.EvaluateLevelUp(actor, content, choices, inCombat: state.ActiveCombat is not null);
+        var milestoneAllowed = session.MilestoneLeveling && session.HostPlayerId == request.PlayerId && actor.Level < 20;
+        var progressionSettings = milestoneAllowed ? new ProgressionSettings(MilestoneLeveling: true) : null;
+        var evaluation = ProgressionRules.EvaluateLevelUp(actor, content, choices, progressionSettings, inCombat: state.ActiveCombat is not null);
         if (evaluation.Preview is null)
         {
             return Error("level_up_unavailable", evaluation.Errors.FirstOrDefault()?.Message ?? "Cannot level up.");
@@ -8747,7 +8903,9 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, $"{actor.Name} is dead and cannot level up.", this.BuildGameSnapshot(state));
         }
 
-        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression);
+        var milestoneAllowed = session.MilestoneLeveling && session.HostPlayerId == request.PlayerId && actor.Level < 20;
+        var progressionSettings = milestoneAllowed ? new ProgressionSettings(MilestoneLeveling: true) : null;
+        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression, progressionSettings);
         if (pending <= 0)
         {
             var nextXp = actor.Level < 20 ? ProgressionRules.GetXpThreshold(actor.Level + 1) : actor.Progression.ExperiencePoints;
@@ -8763,7 +8921,7 @@ public sealed class GameServerRuntime
         LevelUpResult levelUp;
         try
         {
-            levelUp = ProgressionRules.LevelUp(actor, content, choices, state.Rng);
+            levelUp = ProgressionRules.LevelUp(actor, content, choices, state.Rng, progressionSettings);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -9888,15 +10046,27 @@ public sealed class GameServerRuntime
     private async Task<SaveSlotMessage[]> BuildOwnedSaveSlotsAsync(Guid playerId, CancellationToken cancellationToken)
     {
         var saves = await this.saveManager.ListSavesAsync(cancellationToken);
-        return saves
-            .Where(save => save.HostPlayerId.HasValue && save.HostPlayerId.Value == playerId)
-            .Select(save =>
-            {
-                var message = ToSaveSlotMessage(save);
-                message.InUse = this.IsSaveInUse(save.SaveId);
-                return message;
-            })
-            .ToArray();
+        var owned = new List<SaveSlotMessage>();
+        foreach (var save in saves.Where(save => save.HostPlayerId.HasValue && save.HostPlayerId.Value == playerId))
+        {
+            var message = ToSaveSlotMessage(save);
+            message.InUse = this.IsSaveInUse(save.SaveId);
+            var generations = await this.saveManager.ListGenerationsAsync(save.SaveId, cancellationToken);
+            message.HasPreviousGeneration = generations.Count > 1;
+            message.Generations = generations
+                .Select(generation => new SaveGenerationMessage
+                {
+                    Index = generation.Index,
+                    CreatedAtTicks = generation.CreatedAtUtc.Ticks,
+                    ElapsedSeconds = generation.ElapsedSeconds,
+                    SceneId = generation.SceneId,
+                    IsAutosave = generation.IsAutosave,
+                })
+                .ToArray();
+            owned.Add(message);
+        }
+
+        return owned.ToArray();
     }
 
     private async Task<object> HandleSaveGameAsync(SaveGameRequest request, CancellationToken cancellationToken)
@@ -10053,7 +10223,17 @@ public sealed class GameServerRuntime
             }
         }
 
-        var loaded = await this.saveManager.LoadAsync(request.SaveId, effectiveContent, cancellationToken);
+        var generationIndex = request.GenerationIndex > 0
+            ? request.GenerationIndex
+            : (request.UsePreviousGeneration ? 1 : 0);
+        if (generationIndex > 0 && request.ResumeAsLobby)
+        {
+            return new SaveFailedEvent { Code = "checkpoint_solo_only", Message = "Loading an older checkpoint is only supported for solo resume." };
+        }
+
+        var loaded = generationIndex > 0
+            ? await this.saveManager.LoadGenerationAsync(request.SaveId, generationIndex, effectiveContent, cancellationToken)
+            : await this.saveManager.LoadAsync(request.SaveId, effectiveContent, cancellationToken);
         if (!loaded.Success || loaded.State is null)
         {
             return new SaveFailedEvent
@@ -10154,6 +10334,7 @@ public sealed class GameServerRuntime
             WorldgenPresetId = meta.WorldgenPresetId,
             WorldName = meta.WorldName,
             HostPlayerId = meta.HostPlayerId,
+            MilestoneLeveling = meta.MilestoneLeveling,
         };
         this.sessionWorlds[restoredSession.State.GameId] = restoredRuntime;
         this.RestorePendingTravel(loaded.State);
@@ -10217,6 +10398,55 @@ public sealed class GameServerRuntime
         return await this.HandleListSavesAsync(new ListSavesRequest { PlayerId = request.PlayerId }, cancellationToken);
     }
 
+    private async Task<object> HandleListOrphanedSavesAsync(ListOrphanedSavesRequest request, CancellationToken cancellationToken)
+    {
+        _ = request;
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var orphaned = saves.Where(save => !save.HostPlayerId.HasValue && !this.IsSaveInUse(save.SaveId)).ToArray();
+        long totalBytes = 0;
+        foreach (var save in orphaned)
+        {
+            var path = Path.Combine(this.saveManager.SavesDirectory, $"{save.SaveId}.db");
+            if (File.Exists(path))
+            {
+                totalBytes += new FileInfo(path).Length;
+            }
+        }
+
+        return new OrphanedSavesResponse
+        {
+            Files = orphaned.Select(save => $"{save.SaveId}.db").ToArray(),
+            TotalBytes = totalBytes,
+            SavesDirectory = this.saveManager.SavesDirectory,
+        };
+    }
+
+    private async Task<object> HandleDeleteOrphanedSavesAsync(DeleteOrphanedSavesRequest request, CancellationToken cancellationToken)
+    {
+        if (!request.Confirm)
+        {
+            return new SaveFailedEvent { Code = "confirmation_required", Message = "Explicit confirmation is required to delete legacy/orphaned saves." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var deleted = 0;
+        foreach (var save in saves.Where(save => !save.HostPlayerId.HasValue && !this.IsSaveInUse(save.SaveId)))
+        {
+            if (await this.saveManager.DeleteSaveAsync(save.SaveId, cancellationToken))
+            {
+                deleted++;
+            }
+        }
+
+        var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
+        return new SaveSlotOperationResponse
+        {
+            Success = true,
+            Message = deleted == 0 ? "No legacy/orphaned saves were found to remove." : $"Removed {deleted} legacy/orphaned save file(s).",
+            Saves = owned,
+        };
+    }
+
     private async Task<object> HandleRenameSaveAsync(RenameSaveRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.SaveId))
@@ -10249,7 +10479,7 @@ public sealed class GameServerRuntime
 
         foreach (var session in this.sessions.Values.Where(session => string.Equals(session.SaveId, meta.SaveId, StringComparison.OrdinalIgnoreCase)))
         {
-            session.DisplayName = displayName;
+            session.SetActiveDisplayName(displayName);
         }
 
         var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
@@ -10522,6 +10752,7 @@ public sealed class GameServerRuntime
             WorldgenPresetId = loaded.Metadata?.WorldgenPresetId ?? loaded.State.ProceduralWorld?.PresetId ?? worldCreation.WorldgenPresetId,
             WorldName = loaded.Metadata?.WorldName ?? worldCreation.WorldName,
             HostPlayerId = hostPlayerId,
+            MilestoneLeveling = lobby.Settings.MilestoneLeveling || loaded.Metadata?.MilestoneLeveling == true,
         };
         this.RestorePendingTravel(loaded.State);
         this.AttachRuntimePersistence(session);
@@ -12265,7 +12496,12 @@ public sealed class GameServerRuntime
                 Name = radiant.Title,
                 Description = radiant.Summary,
                 Status = radiant.Status.ToString(),
-                StageName = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Ready to Turn In" : radiant.Status.ToString(),
+                StageName = radiant.Status switch
+                {
+                    RadiantQuestStatus.ReadyToTurnIn => "Ready to Turn In",
+                    RadiantQuestStatus.Active => "In Progress",
+                    _ => radiant.Status.ToString(),
+                },
                 StageDescription = $"Given by {radiant.GiverName} in {radiant.GiverSettlementName}",
                 Objectives = radiant.Objectives.Select(o => new QuestObjectiveMessage
                 {
@@ -12665,7 +12901,12 @@ public sealed class GameServerRuntime
             {
                 QuestId = radiant.QuestId,
                 Name = radiant.Title,
-                StageName = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Ready to Turn In" : radiant.Status.ToString(),
+                StageName = radiant.Status switch
+                {
+                    RadiantQuestStatus.ReadyToTurnIn => "Ready to Turn In",
+                    RadiantQuestStatus.Active => "In Progress",
+                    _ => radiant.Status.ToString(),
+                },
                 Status = radiant.Status.ToString(),
                 ObjectiveText = FormatTrackedObjectiveText(objectives, readyToTurnIn: radiant.Status == RadiantQuestStatus.ReadyToTurnIn),
                 Location = this.BuildQuestLocationMessage(

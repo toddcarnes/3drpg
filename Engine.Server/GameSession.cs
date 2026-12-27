@@ -119,6 +119,9 @@ public sealed class GameSession : IAsyncDisposable
     /// <summary>Gets or sets host player id for this session.</summary>
     public Guid? HostPlayerId { get; set; }
 
+    /// <summary>Gets or sets whether host-awarded milestone leveling is enabled for this session.</summary>
+    public bool MilestoneLeveling { get; set; }
+
     /// <summary>
     /// Gets or sets an optional decorator applied to every persisted state snapshot.
     /// Used by the server to attach the current mutable world-runtime snapshot before saving/autosaving.
@@ -136,6 +139,14 @@ public sealed class GameSession : IAsyncDisposable
 
     /// <summary>Raised when an autosave attempt fails.</summary>
     public event Action<SaveFailedEvent>? AutoSaveFailed;
+
+    /// <summary>Updates the active slot display name in memory and on any pending autosave snapshot.</summary>
+    /// <param name="displayName">New display name for the active slot.</param>
+    internal void SetActiveDisplayName(string displayName)
+    {
+        this.DisplayName = displayName;
+        this.Autosave.UpdatePendingDisplayName(this.SaveId, displayName);
+    }
 
     /// <summary>
     /// Replaces authoritative state and optionally queues a coalesced dirty autosave snapshot.
@@ -258,6 +269,8 @@ public sealed class GameSession : IAsyncDisposable
         string? tag = null)
     {
         this.ThrowIfDisposed();
+        var targetsActiveSlot = string.IsNullOrWhiteSpace(saveId) ||
+                                string.Equals(saveId, this.SaveId, StringComparison.OrdinalIgnoreCase);
         var targetSaveId = string.IsNullOrWhiteSpace(saveId) ? this.SaveId : saveId;
         var targetDisplayName = string.IsNullOrWhiteSpace(displayName) ? this.DisplayName : displayName;
         var state = this.ApplySnapshotDecorator(this.State);
@@ -273,7 +286,7 @@ public sealed class GameSession : IAsyncDisposable
         }
 
         var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: false);
-        if (result.Success)
+        if (result.Success && targetsActiveSlot)
         {
             this.SaveId = targetSaveId;
             this.DisplayName = targetDisplayName;
@@ -394,7 +407,8 @@ public sealed class GameSession : IAsyncDisposable
             WorldgenPresetId: this.WorldgenPresetId,
             HostPlayerId: this.HostPlayerId,
             WorldName: this.WorldName,
-            Tag: tag);
+            Tag: tag,
+            MilestoneLeveling: this.MilestoneLeveling);
     }
 
     private GameState ApplySnapshotDecorator(GameState state)

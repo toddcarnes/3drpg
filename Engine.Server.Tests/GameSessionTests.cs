@@ -254,8 +254,10 @@ public sealed class GameSessionTests : IDisposable
         session.SetState(initial with { Clock = new GameClock(300) });
         var saveAs = await session.SaveAsync("branch-slot", "Branch Campaign");
         Assert.True(saveAs.Success, saveAs.Error);
-        Assert.Equal("branch-slot", session.SaveId);
-        Assert.Equal("Branch Campaign", session.DisplayName);
+        Assert.Equal("branch-slot", saveAs.Metadata!.SaveId);
+        // Save As writes a snapshot copy without retargeting the active autosave slot (#142).
+        Assert.Equal("active-slot", session.SaveId);
+        Assert.Equal("Active Campaign", session.DisplayName);
 
         var loaded = await session.LoadAsync("active-slot");
         Assert.True(loaded.Success, loaded.Error);

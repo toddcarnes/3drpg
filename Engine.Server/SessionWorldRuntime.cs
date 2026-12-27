@@ -893,7 +893,34 @@ public sealed class SessionWorldRuntime
             }
         }
 
-        return QuestRules.ResolveGeneratedDialogue(generated, questContext, settlementName);
+        var resolved = QuestRules.ResolveGeneratedDialogue(generated, questContext, settlementName);
+        if (questContext is { Status: RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn })
+        {
+            var progress = string.Join("; ", questContext.Objectives.Select(o =>
+                $"{o.Description} ({o.CurrentCount}/{o.RequiredCount})"));
+            var speaker = npc?.Name ?? resolved.Nodes.FirstOrDefault()?.Speaker ?? "Quest Giver";
+            var text = questContext.Status == RadiantQuestStatus.ReadyToTurnIn
+                ? $"{questContext.CompletionText} ({progress})"
+                : $"I am still waiting on: {questContext.Title}. {progress}".TrimEnd();
+            var node = new DialogueNodeDefinition(
+                Id: "quest-active-status",
+                Speaker: speaker,
+                Text: text,
+                Choices: new[]
+                {
+                    new DialogueChoiceDefinition(
+                        Id: "leave-active-quest",
+                        Text: "I will get it done.",
+                        EndsDialogue: true),
+                });
+            return resolved with
+            {
+                EntryNodeId = node.Id,
+                Nodes = new[] { node },
+            };
+        }
+
+        return resolved;
     }
 
     /// <summary>
@@ -1029,6 +1056,23 @@ public sealed class SessionWorldRuntime
         }
 
         feedback.Add($"Quest Started: {active.Title} - {active.Summary}");
+        foreach (var objective in active.Objectives.Where(o =>
+                     o.ObjectiveType == QuestTemplateObjectiveType.Deliver &&
+                     o.DeliveryGrantOnAccept &&
+                     !string.IsNullOrWhiteSpace(o.DeliveryItemId)))
+        {
+            var cargoId = objective.DeliveryItemId!;
+            if (!content.Items.TryGetValue(cargoId, out var cargoDef))
+            {
+                continue;
+            }
+
+            var quantity = Math.Max(1, objective.DeliveryQuantity);
+            actor = actor with { Inventory = InventoryRules.AddItem(actor.Inventory, content.Items, cargoId, quantity).Inventory };
+            state = UpdateActor(state, actor);
+            feedback.Add($"Quest Cargo Received: {cargoDef.Name} x{quantity}.");
+        }
+
         return (state, active);
     }
 
@@ -1077,7 +1121,7 @@ public sealed class SessionWorldRuntime
             feedback.AddRange(result.Feedback);
             if (!string.IsNullOrWhiteSpace(result.ConsumedItemId))
             {
-                actor = RemoveOneInventoryItem(actor, result.ConsumedItemId!);
+                actor = RemoveInventoryItems(actor, result.ConsumedItemId!, Math.Max(1, result.ConsumedItemQuantity));
                 state = UpdateActor(state, actor);
             }
         }
@@ -1575,9 +1619,36 @@ public sealed class SessionWorldRuntime
 
         var currentState = state;
         var currentActor = actor;
-        foreach (var effect in effects)
+        if (effects.Any(effect => effect.Kind == EffectKind.StartRadiantQuest))
         {
-            (currentState, currentActor) = this.ApplySingleEffect(effect, currentState, currentActor, content, feedback);
+            // Quest acceptance is atomic: start the quest first and grant no other choice effects
+            // (reputation, flags, future cargo) if the giver already has an active quest or none is available.
+            foreach (var questEffect in effects.Where(effect => effect.Kind == EffectKind.StartRadiantQuest))
+            {
+                var giver = this.ResolveRadiantQuestGiver(questEffect);
+                if (string.IsNullOrWhiteSpace(giver))
+                {
+                    return (currentState, currentActor);
+                }
+
+                (currentState, var accepted) = this.AcceptRadiantOffer(currentState, currentActor, content, giver!, feedback);
+                if (accepted is null)
+                {
+                    return (currentState, currentActor);
+                }
+            }
+
+            foreach (var effect in effects.Where(effect => effect.Kind != EffectKind.StartRadiantQuest))
+            {
+                (currentState, currentActor) = this.ApplySingleEffect(effect, currentState, currentActor, content, feedback);
+            }
+        }
+        else
+        {
+            foreach (var effect in effects)
+            {
+                (currentState, currentActor) = this.ApplySingleEffect(effect, currentState, currentActor, content, feedback);
+            }
         }
 
         (currentState, currentActor) = this.EvaluateAllQuestTransitions(currentState, currentActor, content, feedback);
@@ -1639,7 +1710,73 @@ public sealed class SessionWorldRuntime
             (state, actor) = this.EvaluateAllQuestTransitions(state, actor, content, feedback);
         }
 
-        return this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.MonsterKilled, monsterId), state, actor, content, feedback);
+        (state, actor) = this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.MonsterKilled, monsterId), state, actor, content, feedback);
+        return this.GrantHuntDeliveryCargo(monsterId, state, actor, content, feedback);
+    }
+
+    private (GameState State, Character Actor) GrantHuntDeliveryCargo(
+        string monsterId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+    {
+        foreach (var quest in this.radiantQuests.Values
+            .Where(candidate => candidate.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn)
+            .OrderBy(candidate => candidate.QuestId, StringComparer.Ordinal)
+            .ToArray())
+        {
+            var huntDeliveries = quest.Objectives.Where(objective =>
+                !objective.Completed &&
+                objective.ObjectiveType == QuestTemplateObjectiveType.Deliver &&
+                !string.IsNullOrWhiteSpace(objective.DeliveryItemId) &&
+                string.Equals(objective.DeliverySource, "hunt", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            if (huntDeliveries.Length == 0)
+            {
+                continue;
+            }
+
+            var matchesKillTarget = quest.Objectives.Any(objective =>
+            {
+                if (objective.ObjectiveType != QuestTemplateObjectiveType.Kill)
+                {
+                    return false;
+                }
+
+                var target = quest.FindTarget(objective.TargetSlotId);
+                return target is not null &&
+                       (string.Equals(target.TargetId, monsterId, StringComparison.OrdinalIgnoreCase) ||
+                        target.EntityIds.Any(id => string.Equals(id, monsterId, StringComparison.OrdinalIgnoreCase)));
+            });
+            if (!matchesKillTarget)
+            {
+                continue;
+            }
+
+            foreach (var delivery in huntDeliveries)
+            {
+                var itemId = delivery.DeliveryItemId!;
+                if (!content.Items.TryGetValue(itemId, out var itemDefinition))
+                {
+                    continue;
+                }
+
+                var required = Math.Max(1, delivery.DeliveryQuantity);
+                var carried = BuildPartyItemCounts(state, actor).GetValueOrDefault(itemId);
+                if (carried >= required)
+                {
+                    continue;
+                }
+
+                var missing = required - carried;
+                actor = actor with { Inventory = InventoryRules.AddItem(actor.Inventory, content.Items, itemId, missing).Inventory };
+                state = UpdateActor(state, actor);
+                feedback.Add($"Quest Item Recovered: {itemDefinition.Name} x{missing}.");
+            }
+        }
+
+        return (state, actor);
     }
 
     /// <summary>Records a chosen dialogue option id and progresses matching DialogueChoice objectives.</summary>
@@ -1742,6 +1879,20 @@ public sealed class SessionWorldRuntime
             _ => actual == expected,
         };
 
+    private string? ResolveRadiantQuestGiver(EffectAction effect)
+    {
+        var giver = !string.IsNullOrWhiteSpace(effect.TargetId) ? effect.TargetId : null;
+        if (giver is null || (!this.pendingRadiantOffers.ContainsKey(giver) && this.FindGeneratedNpc(giver) is null))
+        {
+            giver = this.pendingRadiantOffers.Values
+                .FirstOrDefault(o => string.Equals(o.TemplateId, effect.TargetId, StringComparison.OrdinalIgnoreCase))?.GiverNpcId
+                ?? this.pendingRadiantOffers.Keys.FirstOrDefault()
+                ?? giver;
+        }
+
+        return giver;
+    }
+
     private (GameState State, Character Actor) ApplySingleEffect(
         EffectAction effect,
         GameState state,
@@ -1807,15 +1958,7 @@ public sealed class SessionWorldRuntime
 
             case EffectKind.StartRadiantQuest:
                 {
-                    var giver = !string.IsNullOrWhiteSpace(effect.TargetId) ? effect.TargetId : null;
-                    if (giver is null || (!this.pendingRadiantOffers.ContainsKey(giver) && this.FindGeneratedNpc(giver) is null))
-                    {
-                        giver = this.pendingRadiantOffers.Values
-                            .FirstOrDefault(o => string.Equals(o.TemplateId, effect.TargetId, StringComparison.OrdinalIgnoreCase))?.GiverNpcId
-                            ?? this.pendingRadiantOffers.Keys.FirstOrDefault()
-                            ?? giver;
-                    }
-
+                    var giver = this.ResolveRadiantQuestGiver(effect);
                     if (!string.IsNullOrWhiteSpace(giver))
                     {
                         (state, _) = this.AcceptRadiantOffer(state, actor, content, giver!, feedback);
@@ -2379,32 +2522,47 @@ public sealed class SessionWorldRuntime
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var character in state.Characters.Values.Append(actor).DistinctBy(c => c.Id))
         {
-            foreach (var entry in character.Inventory.Items)
-            {
-                counts[entry.ItemId] = counts.GetValueOrDefault(entry.ItemId) + entry.Quantity;
-            }
+            AddEntryCounts(counts, character.Inventory.Items);
         }
 
         return counts;
     }
 
-    private static Character RemoveOneInventoryItem(Character actor, string itemId)
+    private static void AddEntryCounts(Dictionary<string, int> counts, IEnumerable<ItemEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            counts[entry.ItemId] = counts.GetValueOrDefault(entry.ItemId) + entry.Quantity;
+            if (entry.Contents is { Count: > 0 })
+            {
+                AddEntryCounts(counts, entry.Contents);
+            }
+        }
+    }
+
+    private static Character RemoveInventoryItems(Character actor, string itemId, int quantity)
     {
         var items = actor.Inventory.Items.ToList();
-        var index = items.FindIndex(entry => string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase) && entry.Quantity >= 1);
-        if (index < 0)
+        var remaining = Math.Max(1, quantity);
+        for (var i = 0; i < items.Count && remaining > 0; i++)
         {
-            return actor;
-        }
+            var entry = items[i];
+            if (!string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
-        var entry = items[index];
-        if (entry.Quantity <= 1)
-        {
-            items.RemoveAt(index);
-        }
-        else
-        {
-            items[index] = entry with { Quantity = entry.Quantity - 1 };
+            if (entry.Quantity > remaining)
+            {
+                items[i] = entry with { Quantity = entry.Quantity - remaining };
+                remaining = 0;
+            }
+            else
+            {
+                remaining -= entry.Quantity;
+                items.RemoveAt(i);
+                i--;
+            }
         }
 
         return actor with { Inventory = actor.Inventory with { Items = items } };

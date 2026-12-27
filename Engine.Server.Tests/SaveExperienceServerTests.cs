@@ -86,9 +86,9 @@ public sealed class SaveExperienceServerTests : IDisposable
         var manualSlot = Assert.Single(afterManual.Saves, slot => slot.SaveId == "manual-slot");
         Assert.False(manualSlot.LastSaveWasAutosave);
         Assert.Equal("weekly", manualSlot.Tag);
-        Assert.True(manualSlot.InUse);
+        Assert.False(manualSlot.InUse);
         var autoSlotAfterManual = Assert.Single(afterManual.Saves, slot => slot.SaveId == started.SaveId);
-        Assert.False(autoSlotAfterManual.InUse);
+        Assert.True(autoSlotAfterManual.InUse);
         var autoUpdatedBefore = autoSlotAfterManual.UpdatedAtTicks;
         var manualUpdatedBefore = manualSlot.UpdatedAtTicks;
 
@@ -102,7 +102,7 @@ public sealed class SaveExperienceServerTests : IDisposable
         Assert.True(renamedActive.Success);
         Assert.Equal("Active Manual Run", renamedActive.Slot!.DisplayName);
         Assert.Equal(manualUpdatedBefore, renamedActive.Slot.UpdatedAtTicks);
-        Assert.Equal("Active Manual Run", session.DisplayName);
+        Assert.NotEqual("Active Manual Run", session.DisplayName);
 
         var renamedAuto = Assert.IsType<SaveSlotOperationResponse>(await this.runtime.HandleAsync(new RenameSaveRequest
         {
@@ -173,7 +173,7 @@ public sealed class SaveExperienceServerTests : IDisposable
         Assert.Equal("save_in_use", Assert.IsType<SaveFailedEvent>(await this.runtime.HandleAsync(new DuplicateSaveRequest
         {
             PlayerId = owner.PlayerId,
-            SaveId = "manual-slot",
+            SaveId = started.SaveId,
         })).Code);
 
         var left = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest

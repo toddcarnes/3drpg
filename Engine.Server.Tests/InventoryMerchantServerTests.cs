@@ -115,7 +115,6 @@ public sealed class InventoryMerchantServerTests : IDisposable
             inventory = InventoryRules.AddItem(inventory, content.Items, "ring-of-protection").Inventory;
             inventory = InventoryRules.Equip(inventory, content.Items, "ring-of-protection#1", EquipmentSlot.Ring1);
             inventory = InventoryRules.Attune(inventory, content.Items, "ring-of-protection#1");
-            inventory = InventoryRules.AddItem(inventory, content.Items, "backpack").Inventory;
             inventory = InventoryRules.AddItem(inventory, content.Items, "torch").Inventory;
             inventory = InventoryRules.InsertIntoContainer(inventory, content.Items, "backpack#1", "torch#1");
             inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(5000));
@@ -259,7 +258,6 @@ public sealed class InventoryMerchantServerTests : IDisposable
             inventory = InventoryRules.AddItem(inventory, content.Items, "ring-of-protection").Inventory;
             inventory = InventoryRules.Equip(inventory, content.Items, "ring-of-protection#1", EquipmentSlot.Ring1);
             inventory = InventoryRules.Attune(inventory, content.Items, "ring-of-protection#1");
-            inventory = InventoryRules.AddItem(inventory, content.Items, "backpack").Inventory;
             inventory = InventoryRules.AddItem(inventory, content.Items, "torch", 3).Inventory;
             inventory = InventoryRules.InsertIntoContainer(inventory, content.Items, "backpack#1", "torch#1", 1);
             return character with { Inventory = inventory };

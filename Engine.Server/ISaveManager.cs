@@ -66,6 +66,21 @@ public sealed record SaveLoadOutcome(
     IReadOnlyList<string>? Warnings = null,
     IReadOnlyList<Guid>? IncompleteCharacterIds = null);
 
+/// <summary>Metadata for one recoverable snapshot generation within a save slot.</summary>
+/// <param name="Index">Zero-based generation index ordered newest first.</param>
+/// <param name="Generation">Monotonic snapshot generation number.</param>
+/// <param name="CreatedAtUtc">Snapshot creation time in UTC.</param>
+/// <param name="ElapsedSeconds">Game-clock elapsed seconds captured in the snapshot.</param>
+/// <param name="SceneId">Current scene id captured in the snapshot.</param>
+/// <param name="IsAutosave">Whether this generation was written by an autosave.</param>
+public sealed record SaveGenerationMetadata(
+    int Index,
+    long Generation,
+    DateTime CreatedAtUtc,
+    long ElapsedSeconds,
+    string? SceneId,
+    bool IsAutosave);
+
 /// <summary>Bounded non-authoritative save journal entry.</summary>
 /// <param name="Id">Journal entry id.</param>
 /// <param name="ElapsedSeconds">Game clock elapsed seconds.</param>

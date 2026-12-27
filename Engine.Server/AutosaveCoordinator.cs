@@ -159,6 +159,21 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
         }
     }
 
+    /// <summary>Updates the display name on a pending snapshot for the specified active save slot.</summary>
+    /// <param name="saveId">Active save slot id.</param>
+    /// <param name="displayName">New display name.</param>
+    internal void UpdatePendingDisplayName(string saveId, string displayName)
+    {
+        lock (this.gate)
+        {
+            if (this.pending is { } current &&
+                string.Equals(current.Metadata.SaveId, saveId, StringComparison.OrdinalIgnoreCase))
+            {
+                this.pending = current with { Metadata = current.Metadata with { DisplayName = displayName } };
+            }
+        }
+    }
+
     /// <summary>Clears any pending snapshot without saving (for example before loading another slot).</summary>
     public void ClearPending()
     {

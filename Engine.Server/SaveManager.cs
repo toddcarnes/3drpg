@@ -34,14 +34,14 @@ public sealed class SaveManager : ISaveManager
     /// </summary>
     /// <param name="savesDirectory">Directory containing SQLite save files.</param>
     /// <param name="content">Optional loaded content for reference validation on save/load.</param>
-    /// <param name="backupRetention">Number of previous generations retained in addition to current (default 1).</param>
+    /// <param name="backupRetention">Number of previous generations retained in addition to current (default 9, keeping 10 recent checkpoints).</param>
     /// <param name="maxJournalEntries">Maximum journal rows retained per save.</param>
     /// <param name="upcasters">Optional snapshot upcasters for older schema versions.</param>
     /// <param name="compressSnapshots">Whether snapshot payloads are GZip compressed.</param>
     public SaveManager(
         string savesDirectory,
         GameContent? content = null,
-        int backupRetention = 1,
+        int backupRetention = 9,
         int maxJournalEntries = 1000,
         IEnumerable<ISaveUpcaster>? upcasters = null,
         bool compressSnapshots = false)
@@ -153,7 +153,7 @@ public sealed class SaveManager : ISaveManager
                 ? DateTime.UtcNow
                 : metadata.CreatedAt;
             var updatedAt = metadata.UpdatedAt == default ? DateTime.UtcNow : metadata.UpdatedAt;
-            await InsertSnapshotAsync(connection, transaction, envelope, updatedAt, cancellationToken);
+            await InsertSnapshotAsync(connection, transaction, envelope, updatedAt, metadata.LastSaveWasAutosave, cancellationToken);
             await PruneBackupsAsync(connection, transaction, cancellationToken);
             await SetMetaAsync(connection, transaction, "schema_version", SaveCodec.CurrentSchemaVersion.ToString(CultureInfo.InvariantCulture), cancellationToken);
             await SetMetaAsync(connection, transaction, "game_id", state.GameId.ToString(), cancellationToken);
@@ -216,6 +216,8 @@ public sealed class SaveManager : ISaveManager
             {
                 await SetMetaAsync(connection, transaction, "world_name", metadata.WorldName, cancellationToken);
             }
+
+            await SetMetaAsync(connection, transaction, "milestone_leveling", metadata.MilestoneLeveling ? "true" : "false", cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt });
@@ -292,6 +294,139 @@ public sealed class SaveManager : ISaveManager
         return await this.LoadCoreAsync(saveId, preferBackup: true, contentOverride: null, cancellationToken);
     }
 
+    /// <summary>
+    /// Explicitly loads the previous generation backup snapshot for a save slot using explicit session content.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="contentOverride">Session composed content.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    public async Task<SaveLoadOutcome> LoadBackupAsync(string saveId, GameContent contentOverride, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contentOverride);
+        return await this.LoadCoreAsync(saveId, preferBackup: true, contentOverride, cancellationToken);
+    }
+
+    /// <summary>Loads a specific snapshot generation for a save slot (0 = newest, 1 = one checkpoint older, ...).</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="generationIndex">Zero-based generation index ordered newest first.</param>
+    /// <param name="contentOverride">Optional composed session content.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    public async Task<SaveLoadOutcome> LoadGenerationAsync(
+        string saveId,
+        int generationIndex,
+        GameContent? contentOverride = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (generationIndex < 0)
+        {
+            return new SaveLoadOutcome(false, Code: SaveErrorCode.NotFound, Error: "Generation index cannot be negative.");
+        }
+
+        return await this.LoadCoreAsync(saveId, preferBackup: false, contentOverride, cancellationToken, generationSkip: generationIndex);
+    }
+
+    /// <summary>Lists recoverable snapshot generations for a save slot, newest first.</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Generation metadata ordered newest first.</returns>
+    public async Task<IReadOnlyList<SaveGenerationMetadata>> ListGenerationsAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        var result = new List<SaveGenerationMetadata>();
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return result;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return result;
+            }
+
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            var rows = new List<(long Generation, DateTime CreatedAt, byte[] Envelope, bool IsAutosave)>();
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT generation, created_at, envelope, is_autosave FROM snapshots ORDER BY generation DESC";
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    rows.Add((reader.GetInt64(0), new DateTime(reader.GetInt64(1), DateTimeKind.Utc), (byte[])reader[2], reader.GetInt64(3) != 0));
+                }
+            }
+
+            for (var index = 0; index < rows.Count; index++)
+            {
+                var row = rows[index];
+                long elapsed = 0;
+                string? sceneId = null;
+                try
+                {
+                    var decoded = SaveCodec.Decode(row.Envelope, this.upcasters);
+                    elapsed = decoded.State.Clock.ElapsedSeconds;
+                    sceneId = decoded.State.CurrentSceneId;
+                }
+                catch (Exception)
+                {
+                }
+
+                result.Add(new SaveGenerationMetadata(index, row.Generation, row.CreatedAt, elapsed, sceneId, row.IsAutosave));
+            }
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        return result;
+    }
+
+    /// <summary>Returns whether a save slot has a previous snapshot generation available for recovery.</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when at least one older snapshot generation exists.</returns>
+    public async Task<bool> HasPreviousGenerationAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return false;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM snapshots";
+            var count = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken) ?? 0L, CultureInfo.InvariantCulture);
+            return count > 1;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<SaveMetadata>> ListSavesAsync(CancellationToken cancellationToken = default)
     {
@@ -355,9 +490,11 @@ public sealed class SaveManager : ISaveManager
         try
         {
             var path = this.GetSavePath(saveId);
+            var removedBackups = DeleteBackupFiles(saveId);
             if (!File.Exists(path))
             {
-                return false;
+                this.fileLocks.Remove(saveId);
+                return removedBackups;
             }
 
             SqliteConnection.ClearAllPools();
@@ -382,6 +519,46 @@ public sealed class SaveManager : ISaveManager
         {
             gate.Release();
         }
+    }
+
+    private bool DeleteBackupFiles(string saveId)
+    {
+        var backupsDir = Path.Combine(this.savesDirectory, "backups");
+        if (!Directory.Exists(backupsDir))
+        {
+            return false;
+        }
+
+        var removed = false;
+        var prefix = $"{saveId}.pre-mod-change-";
+        foreach (var file in Directory.EnumerateFiles(backupsDir, $"{prefix}*", SearchOption.TopDirectoryOnly).ToArray())
+        {
+            var name = Path.GetFileName(file);
+            if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Delete(file);
+                foreach (var suffix in new[] { "-wal", "-shm" })
+                {
+                    var sidecar = file + suffix;
+                    if (File.Exists(sidecar))
+                    {
+                        File.Delete(sidecar);
+                    }
+                }
+
+                removed = true;
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        return removed;
     }
 
     /// <summary>
@@ -523,7 +700,7 @@ public sealed class SaveManager : ISaveManager
             await using var targetConnection = await OpenConnectionAsync(targetPath, create: true, cancellationToken);
             await EnsureSchemaAsync(targetConnection, cancellationToken);
             await using var transaction = (SqliteTransaction)await targetConnection.BeginTransactionAsync(cancellationToken);
-            await InsertSnapshotAsync(targetConnection, transaction, envelope, now, cancellationToken);
+            await InsertSnapshotAsync(targetConnection, transaction, envelope, now, isAutosave: false, cancellationToken);
             foreach (var pair in sourceMeta)
             {
                 var value = pair.Key switch
@@ -647,7 +824,12 @@ public sealed class SaveManager : ISaveManager
         return entries;
     }
 
-    private async Task<SaveLoadOutcome> LoadCoreAsync(string saveId, bool preferBackup, GameContent? contentOverride, CancellationToken cancellationToken)
+    private async Task<SaveLoadOutcome> LoadCoreAsync(
+        string saveId,
+        bool preferBackup,
+        GameContent? contentOverride,
+        CancellationToken cancellationToken,
+        int generationSkip = 0)
     {
         if (!SaveIdPattern.IsMatch(saveId))
         {
@@ -682,7 +864,8 @@ public sealed class SaveManager : ISaveManager
                 return new SaveLoadOutcome(false, Metadata: metadata with { Corrupt = true }, Code: SaveErrorCode.Corrupt, Error: "Save contains no snapshot generations.");
             }
 
-            var candidates = preferBackup ? generations.Skip(1).ToList() : generations;
+            var skipCount = generationSkip > 0 ? generationSkip : (preferBackup ? 1 : 0);
+            var candidates = generations.Skip(skipCount).ToList();
             if (candidates.Count == 0)
             {
                 return new SaveLoadOutcome(false, Metadata: metadata with { Corrupt = true }, Code: SaveErrorCode.Corrupt, Error: "No backup snapshot generation is available.");
@@ -711,10 +894,10 @@ public sealed class SaveManager : ISaveManager
                     }
 
                     var warnings = decoded.Warnings.ToList();
-                    var recovered = candidate.Generation != newestGeneration || preferBackup;
+                    var recovered = candidate.Generation != newestGeneration || preferBackup || skipCount > 0;
                     if (recovered)
                     {
-                        warnings.Add($"Recovered from backup snapshot generation {candidate.Generation}.");
+                        warnings.Add($"Recovered from backup checkpoint snapshot generation {candidate.Generation} (newest was generation {newestGeneration}).");
                     }
 
                     var restoredState = decoded.State;
@@ -860,7 +1043,8 @@ public sealed class SaveManager : ISaveManager
                 HostPlayerId: hostPlayerId,
                 WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName,
                 LastSaveWasAutosave: lastSaveWasAutosave,
-                Tag: string.IsNullOrWhiteSpace(tag) ? null : tag);
+                Tag: string.IsNullOrWhiteSpace(tag) ? null : tag,
+                MilestoneLeveling: string.Equals(meta.GetValueOrDefault("milestone_leveling"), "true", StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception)
         {
@@ -903,9 +1087,34 @@ public sealed class SaveManager : ISaveManager
         await using var command = connection.CreateCommand();
         command.CommandText = @"
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS snapshots (generation INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, envelope BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS snapshots (generation INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, envelope BLOB NOT NULL, is_autosave INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, elapsed_seconds INTEGER NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, created_at INTEGER NOT NULL);";
         await command.ExecuteNonQueryAsync(cancellationToken);
+
+        var hasAutosaveColumn = false;
+        await using (var info = connection.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(snapshots)";
+            await using var reader = await info.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (string.Equals(reader.GetString(1), "is_autosave", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasAutosaveColumn = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasAutosaveColumn)
+        {
+            await using var alter = connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE snapshots ADD COLUMN is_autosave INTEGER NOT NULL DEFAULT 0";
+            await alter.ExecuteNonQueryAsync(cancellationToken);
+            await using var migrate = connection.CreateCommand();
+            migrate.CommandText = "UPDATE snapshots SET is_autosave = 1 WHERE EXISTS (SELECT 1 FROM meta WHERE key = 'last_save_was_autosave' AND value = 'true')";
+            await migrate.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     private static async Task InsertSnapshotAsync(
@@ -913,21 +1122,32 @@ public sealed class SaveManager : ISaveManager
         SqliteTransaction transaction,
         byte[] envelope,
         DateTime createdAt,
+        bool isAutosave,
         CancellationToken cancellationToken)
     {
         await using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
-        insert.CommandText = "INSERT INTO snapshots (created_at, envelope) VALUES ($created, $envelope)";
+        insert.CommandText = "INSERT INTO snapshots (created_at, envelope, is_autosave) VALUES ($created, $envelope, $autosave)";
         insert.Parameters.AddWithValue("$created", createdAt.Ticks);
         insert.Parameters.AddWithValue("$envelope", envelope);
+        insert.Parameters.AddWithValue("$autosave", isAutosave ? 1 : 0);
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task PruneBackupsAsync(SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
     {
+        // Only prune older automatic snapshots; manual saves/checkpoints are never auto-deleted.
         await using var prune = connection.CreateCommand();
         prune.Transaction = transaction;
-        prune.CommandText = "DELETE FROM snapshots WHERE generation NOT IN (SELECT generation FROM snapshots ORDER BY generation DESC LIMIT $keep)";
+        prune.CommandText = @"
+            DELETE FROM snapshots
+            WHERE is_autosave = 1
+              AND generation NOT IN (
+                  SELECT generation FROM snapshots
+                  WHERE is_autosave = 1
+                  ORDER BY generation DESC
+                  LIMIT $keep
+              )";
         prune.Parameters.AddWithValue("$keep", this.backupRetention + 1);
         await prune.ExecuteNonQueryAsync(cancellationToken);
     }

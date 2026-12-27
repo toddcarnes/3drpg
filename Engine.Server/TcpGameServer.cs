@@ -733,8 +733,13 @@ public sealed class TcpGameServer : IAsyncDisposable
             case GameChatMessageEvent chat when chat.GameId != Guid.Empty:
             {
                 var recipients = this.runtime.GetGameChatRecipientIds(chat.GameId, chat);
-                var payload = ProtocolPacketCodec.Pack(chat, Guid.Empty);
-                await this.PushToPlayersAsync(recipients, sender.ClientId, payload, cancellationToken);
+                foreach (var recipientId in recipients)
+                {
+                    var tailored = this.runtime.TailorGameChatMessage(chat.GameId, recipientId, chat);
+                    var payload = ProtocolPacketCodec.Pack(tailored, Guid.Empty);
+                    await this.PushToPlayersAsync(new[] { recipientId }, sender.ClientId, payload, cancellationToken);
+                }
+
                 break;
             }
 

@@ -55,6 +55,78 @@ public sealed class LoadGameRequest
     /// <summary>Gets or sets whether to open a Co-op Resume Lobby instead of launching immediately.</summary>
     [Key(4)]
     public bool ResumeAsLobby { get; set; }
+
+    /// <summary>Gets or sets whether to restore the previous snapshot generation (pre-combat/checkpoint recovery).</summary>
+    [Key(5)]
+    public bool UsePreviousGeneration { get; set; }
+
+    /// <summary>Gets or sets the zero-based snapshot generation index to load (0/newest = latest; older generations are checkpoints).</summary>
+    [Key(6)]
+    public int GenerationIndex { get; set; }
+}
+
+/// <summary>Metadata for one recoverable snapshot generation within a save slot.</summary>
+[MessagePackObject]
+public sealed class SaveGenerationMessage
+{
+    /// <summary>Gets or sets zero-based generation index ordered newest first.</summary>
+    [Key(0)]
+    public int Index { get; set; }
+
+    /// <summary>Gets or sets snapshot creation UTC ticks.</summary>
+    [Key(1)]
+    public long CreatedAtTicks { get; set; }
+
+    /// <summary>Gets or sets game-clock elapsed seconds captured in the snapshot.</summary>
+    [Key(2)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets current scene id captured in the snapshot.</summary>
+    [Key(3)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets whether this generation was written by an autosave.</summary>
+    [Key(4)]
+    public bool IsAutosave { get; set; }
+}
+
+/// <summary>Request listing legacy/orphaned save files that are hidden from owned save lists.</summary>
+[MessagePackObject]
+public sealed class ListOrphanedSavesRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+}
+
+/// <summary>Response describing legacy/orphaned save files present in the saves directory.</summary>
+[MessagePackObject]
+public sealed class OrphanedSavesResponse
+{
+    /// <summary>Gets or sets orphaned save file names.</summary>
+    [Key(0)]
+    public string[] Files { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets total size of orphaned save files in bytes.</summary>
+    [Key(1)]
+    public long TotalBytes { get; set; }
+
+    /// <summary>Gets or sets the saves directory path.</summary>
+    [Key(2)]
+    public string SavesDirectory { get; set; } = string.Empty;
+}
+
+/// <summary>Owner request to delete legacy/orphaned save files.</summary>
+[MessagePackObject]
+public sealed class DeleteOrphanedSavesRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets explicit confirmation flag.</summary>
+    [Key(1)]
+    public bool Confirm { get; set; }
 }
 
 /// <summary>Host request listing save slots.</summary>
@@ -258,6 +330,14 @@ public sealed class SaveSlotMessage
     /// <summary>Gets or sets whether this slot is currently bound to a live session.</summary>
     [Key(22)]
     public bool InUse { get; set; }
+
+    /// <summary>Gets or sets whether this slot has a previous snapshot generation available for recovery.</summary>
+    [Key(23)]
+    public bool HasPreviousGeneration { get; set; }
+
+    /// <summary>Gets or sets recoverable snapshot generations for this slot, newest first.</summary>
+    [Key(24)]
+    public SaveGenerationMessage[] Generations { get; set; } = Array.Empty<SaveGenerationMessage>();
 }
 
 /// <summary>Server response listing save slots.</summary>

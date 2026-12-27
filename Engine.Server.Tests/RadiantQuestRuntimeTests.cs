@@ -378,6 +378,85 @@ public sealed class RadiantQuestRuntimeTests : IDisposable
         }
     }
 
+    [Fact]
+    public void HuntAndDeliverQuest_GrantsGuaranteedCargoOnKillAndConsumesItOnDelivery()
+    {
+        var content = ProceduralContent.Value;
+        const ulong seed = 424242UL;
+        var map = OverlandGenerator.Generate(
+            seed,
+            content,
+            "wilds-borderlands",
+            new WorldGenerationOptions(Size: WorldSize.Small, SettlementDensity: 0.85));
+        var worldCivics = CivicsGenerator.GenerateWorldCivics(seed, map, content);
+        var site = map.Sites.Values
+            .Where(s => s.IsSettlement)
+            .OrderByDescending(s => s.IsStartingSite)
+            .ThenBy(s => s.SiteId, StringComparer.Ordinal)
+            .First();
+        var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+        var world = SessionWorldRuntime.CreateForProceduralWorld(content, worldCivics);
+        var populace = world.GetOrGenerateSettlementPopulace(site, map, content, isStartingSite: true, settlement: settlement);
+        var giver = populace.Npcs.First();
+        var giverTemplate = content.NpcTemplates[giver.TemplateId];
+        var forcedContent = content with
+        {
+            NpcTemplates = new Dictionary<string, NpcTemplateDefinition>(content.NpcTemplates, StringComparer.Ordinal)
+            {
+                [giver.TemplateId] = giverTemplate with { QuestTemplateIds = new[] { "frontier-hunt-deliver-pelt" } },
+            },
+        };
+
+        var actor = new Character
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = Guid.NewGuid(),
+            Name = "Hunter",
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            AbilityScores = AbilityScores.StandardArray,
+            Progression = new ProgressionInputs
+            {
+                ClassLevels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["fighter"] = 1 },
+                HitPointGains = new[] { 10 },
+            },
+            CurrentHp = 12,
+            MaxHp = 12,
+            Inventory = InventoryState.Empty,
+            Spellcasting = SpellcastingState.Empty,
+        };
+        var member = new PartyMember(actor.Id, actor.OwnerId);
+        var state = new GameState(
+            Guid.NewGuid(),
+            new Party(new[] { member }, new[] { member }),
+            new Dictionary<Guid, Character> { [actor.Id] = actor },
+            GameClock.Zero,
+            RngState.Create(seed),
+            Exploration: new ExplorationState());
+        var feedback = new List<string>();
+
+        var offer = world.PrepareRadiantOffer(state, actor, forcedContent, giver.NpcId, feedback);
+        Assert.NotNull(offer);
+        Assert.Equal("frontier-hunt-deliver-pelt", offer!.TemplateId);
+        (state, var active) = world.AcceptRadiantOffer(state, actor, forcedContent, giver.NpcId, feedback);
+        Assert.NotNull(active);
+        actor = state.Characters[actor.Id];
+        Assert.DoesNotContain(actor.Inventory.Items, item => item.ItemId == "hunter-prize-pelt");
+
+        var killObjective = active!.Objectives.Single(objective => objective.ObjectiveType == QuestTemplateObjectiveType.Kill);
+        var prey = active.FindTarget(killObjective.TargetSlotId)!;
+        (state, actor) = world.RecordMonsterKill(prey.TargetId, state, actor, forcedContent, feedback);
+        Assert.Contains(actor.Inventory.Items, item => item.ItemId == "hunter-prize-pelt" && item.Quantity >= 1);
+        Assert.Contains(feedback, line => line.Contains("Quest Item Recovered", StringComparison.OrdinalIgnoreCase));
+
+        var deliverObjective = active.Objectives.Single(objective => objective.ObjectiveType == QuestTemplateObjectiveType.Deliver);
+        var recipient = active.FindTarget(deliverObjective.TargetSlotId)!;
+        (state, actor) = world.RecordNpcInteracted(recipient.TargetId, state, actor, forcedContent, feedback);
+        Assert.DoesNotContain(actor.Inventory.Items, item => item.ItemId == "hunter-prize-pelt");
+        Assert.Equal(RadiantQuestStatus.ReadyToTurnIn, world.RadiantQuests[active.QuestId].Status);
+    }
+
     private static async Task<Character> CreateSimpleVaultCharacterAsync(GameServerRuntime runtime, Guid ownerId, string name)
     {
         var service = new CharacterCreationService(

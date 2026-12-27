@@ -83,6 +83,44 @@ public sealed class ProfileAuthenticatedResponse
     public string FriendTag { get; set; } = string.Empty;
 }
 
+/// <summary>Request updating the authenticated player's display name (login username is unchanged).</summary>
+[MessagePackObject]
+public sealed class UpdateDisplayNameRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets the new display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+/// <summary>Response after updating a profile display name.</summary>
+[MessagePackObject]
+public sealed class UpdateDisplayNameResponse
+{
+    /// <summary>Gets or sets whether the update succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets the persisted display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets human-readable result/error message.</summary>
+    [Key(2)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets login username (unchanged).</summary>
+    [Key(3)]
+    public string Username { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets friend tag (unchanged unless explicitly requested).</summary>
+    [Key(4)]
+    public string FriendTag { get; set; } = string.Empty;
+}
+
 /// <summary>Optional procedural world generation slider overrides.</summary>
 [MessagePackObject]
 public sealed class WorldGenerationOptionsMessage
