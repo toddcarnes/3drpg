@@ -49,6 +49,8 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`DeleteVaultCharacterRequest`](#deletevaultcharacterrequest) - public sealed class
 - [`DialogueChoiceMessage`](#dialoguechoicemessage) - public sealed class
 - [`DialogueStateResponse`](#dialoguestateresponse) - public sealed class
+- [`DismissActiveServiceRequest`](#dismissactiveservicerequest) - public sealed class
+- [`DismissQuestRequest`](#dismissquestrequest) - public sealed class
 - [`DropInventoryItemRequest`](#dropinventoryitemrequest) - public sealed class
 - [`DuplicateSaveRequest`](#duplicatesaverequest) - public sealed class
 - [`EndAttunementInventoryItemRequest`](#endattunementinventoryitemrequest) - public sealed class
@@ -73,6 +75,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`FriendRequestReceivedEvent`](#friendrequestreceivedevent) - public sealed class
 - [`GameActionResponse`](#gameactionresponse) - public sealed class
 - [`GameActiveEffectMessage`](#gameactiveeffectmessage) - public sealed class
+- [`GameActiveServiceMessage`](#gameactiveservicemessage) - public sealed class
 - [`GameCharacterDetailResponse`](#gamecharacterdetailresponse) - public sealed class
 - [`GameCharacterManagementResponse`](#gamecharactermanagementresponse) - public sealed class
 - [`GameChatChannel`](#gamechatchannel) - enum
@@ -171,6 +174,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`LobbyStateUpdatedEvent`](#lobbystateupdatedevent) - public sealed class
 - [`MerchantBuybackItemMessage`](#merchantbuybackitemmessage) - public sealed class
 - [`MerchantInventoryResponse`](#merchantinventoryresponse) - public sealed class
+- [`MerchantRecipeMessage`](#merchantrecipemessage) - public sealed class
 - [`MerchantSellableItemMessage`](#merchantsellableitemmessage) - public sealed class
 - [`MerchantServiceMessage`](#merchantservicemessage) - public sealed class
 - [`MerchantStockItemMessage`](#merchantstockitemmessage) - public sealed class
@@ -266,6 +270,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`UpdateLobbySettingsRequest`](#updatelobbysettingsrequest) - public sealed class
 - [`UseCharacterOptionRequest`](#usecharacteroptionrequest) - public sealed class
 - [`UseItemRequest`](#useitemrequest) - public sealed class
+- [`UseToolRequest`](#usetoolrequest) - public sealed class
 - [`ValidateLoadOrderRequest`](#validateloadorderrequest) - public sealed class
 - [`ValidateLoadOrderResponse`](#validateloadorderresponse) - public sealed class
 - [`VaultCharacterDeletedEvent`](#vaultcharacterdeletedevent) - public sealed class
@@ -1933,6 +1938,56 @@ Gets or sets speaker display name.
 
 Gets or sets interpolated node text.
 
+## `DismissActiveServiceRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request to dismiss an active purchased service such as a hired specialist.
+
+### Constructors
+
+#### `public DismissActiveServiceRequest()`
+
+### Properties
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public string ServiceId { get; set; }`
+
+Gets or sets service id to dismiss.
+
+## `DismissQuestRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request to dismiss terminal quest entries from the journal list.
+
+### Constructors
+
+#### `public DismissQuestRequest()`
+
+### Properties
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public string QuestId { get; set; }`
+
+Gets or sets quest id to dismiss, or "*" to dismiss all terminal quests.
+
 ## `DropInventoryItemRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -2729,6 +2784,39 @@ Gets or sets whether the effect requires concentration.
 #### `public string? SourceName { get; set; }`
 
 Gets or sets public source display name when available.
+
+## `GameActiveServiceMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+One active purchased service status entry embedded in a game snapshot.
+
+### Constructors
+
+#### `public GameActiveServiceMessage()`
+
+### Properties
+
+#### `public string Description { get; set; }`
+
+Gets or sets service description.
+
+#### `public long ExpiresAtSeconds { get; set; }`
+
+Gets or sets game-clock second when the service expires.
+
+#### `public string Name { get; set; }`
+
+Gets or sets service display name.
+
+#### `public long RemainingSeconds { get; set; }`
+
+Gets or sets remaining duration in seconds.
+
+#### `public string ServiceId { get; set; }`
+
+Gets or sets service id.
 
 ## `GameCharacterDetailResponse`
 
@@ -3765,9 +3853,21 @@ Gets or sets whether the item imposes stealth disadvantage.
 
 Gets or sets strength requirement.
 
+#### `public string? ToolAbility { get; set; }`
+
+Gets or sets the ability used for tool checks.
+
 #### `public string? ToolCategory { get; set; }`
 
 Gets or sets tool category name.
+
+#### `public string? ToolProficiencyId { get; set; }`
+
+Gets or sets the tool proficiency id granted or required by the tool.
+
+#### `public string? ToolUse { get; set; }`
+
+Gets or sets the SRD tool-use description.
 
 #### `public string Type { get; set; }`
 
@@ -4493,6 +4593,10 @@ Authoritative game snapshot for the TUI game screen.
 #### `public GamePartyMemberSnapshotMessage[] ActiveParty { get; set; }`
 
 Gets or sets active party snapshots.
+
+#### `public GameActiveServiceMessage[] ActiveServices { get; set; }`
+
+Gets or sets active purchased services (hirelings, temporary benefits) currently in effect.
 
 #### `public int ActiveZ { get; set; }`
 
@@ -6949,6 +7053,10 @@ Gets or sets player available copper pieces.
 
 Gets or sets the shopping character's fresh detail for comparison and affordability.
 
+#### `public MerchantRecipeMessage[] Recipes { get; set; }`
+
+Gets or sets crafting recipes/commissions offered by this merchant.
+
 #### `public MerchantSellableItemMessage[] SellableItems { get; set; }`
 
 Gets or sets player items that can be sold.
@@ -6960,6 +7068,63 @@ Gets or sets services offered by the merchant.
 #### `public MerchantStockItemMessage[] Stock { get; set; }`
 
 Gets or sets items stocked by the merchant.
+
+## `MerchantRecipeMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+One crafting recipe or special order offered by a merchant.
+
+### Constructors
+
+#### `public MerchantRecipeMessage()`
+
+### Properties
+
+#### `public int CommissionFeeCopper { get; set; }`
+
+Gets or sets commission fee in copper pieces.
+
+#### `public double CraftingHours { get; set; }`
+
+Gets or sets crafting time in hours.
+
+#### `public string Description { get; set; }`
+
+Gets or sets commission description.
+
+#### `public string Name { get; set; }`
+
+Gets or sets recipe name.
+
+#### `public string OutputItemId { get; set; }`
+
+Gets or sets output item id.
+
+#### `public string OutputName { get; set; }`
+
+Gets or sets output item display name.
+
+#### `public int OutputQuantity { get; set; }`
+
+Gets or sets output quantity.
+
+#### `public int RawMaterialCostCopper { get; set; }`
+
+Gets or sets raw material cost in copper pieces.
+
+#### `public string RecipeId { get; set; }`
+
+Gets or sets recipe id.
+
+#### `public string[] RequiredTools { get; set; }`
+
+Gets or sets required tool item display names.
+
+#### `public int TotalCostCopper { get; set; }`
+
+Gets or sets total commission cost in copper pieces.
 
 ## `MerchantSellableItemMessage`
 
@@ -8611,7 +8776,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 1`
+#### `public const int Revision = 2`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 
@@ -8698,9 +8863,21 @@ One quest entry in the quest journal.
 
 ### Properties
 
+#### `public long? CooldownRemainingSeconds { get; set; }`
+
+Gets or sets remaining seconds until a repeatable terminal quest may be offered again.
+
+#### `public long? CooldownUntilSeconds { get; set; }`
+
+Gets or sets the game-clock second when a repeatable terminal quest's re-offer cooldown ends.
+
 #### `public string Description { get; set; }`
 
 Gets or sets quest description.
+
+#### `public long? ExpiresAtSeconds { get; set; }`
+
+Gets or sets the game-clock second when an active timed quest expires.
 
 #### `public bool IsTracked { get; set; }`
 
@@ -8721,6 +8898,10 @@ Gets or sets objectives for the current stage.
 #### `public string QuestId { get; set; }`
 
 Gets or sets quest id.
+
+#### `public long? RemainingSeconds { get; set; }`
+
+Gets or sets remaining seconds before an active timed quest expires.
 
 #### `public string StageDescription { get; set; }`
 
@@ -10346,6 +10527,35 @@ Gets or sets requesting player id.
 #### `public Guid? TargetId { get; set; }`
 
 Gets or sets optional target character/combatant id (defaults to self).
+
+## `UseToolRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request to perform a general tool-use ability check with a carried tool item.
+
+### Constructors
+
+#### `public UseToolRequest()`
+
+### Properties
+
+#### `public int? Dc { get; set; }`
+
+Gets or sets optional difficulty class (default 15).
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public string ItemId { get; set; }`
+
+Gets or sets carried tool item id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
 
 ## `ValidateLoadOrderRequest`
 

@@ -1248,7 +1248,7 @@ else {
             Add-Failure "Section 2.2 example hello map does not match the current ProtocolRevision/SchemaFingerprint values."
         }
 
-        if ($section22Text -notmatch ('starting at \*\*' + $revision + '\*\*')) {
+        if ($section22Text -notmatch 'starting at \*\*1\*\*') {
             Add-Failure ("Section 2.2 version identity bullet does not document starting ProtocolRevision {0}." -f $revision)
         }
 

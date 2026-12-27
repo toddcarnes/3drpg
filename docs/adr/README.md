@@ -48,3 +48,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0042](0042-ambient-npc-variety-and-schedules.md) | Ambient NPC Variety, Schedules & Wandering Scope |
 | [0043](0043-language-gameplay-and-language-mode-chat.md) | Language Gameplay & In-Character Chat Language Mode |
 | [0044](0044-radiant-delivery-cargo-obtainability-and-proximity.md) | Radiant Delivery Cargo, Obtainability & Proximity |
+| [0045](0045-playtest-batch-tools-merchants-content-and-guidance.md) | Playtest Batch Tools, Merchant Context, Compiled-Only Content, and Guidance Contracts |

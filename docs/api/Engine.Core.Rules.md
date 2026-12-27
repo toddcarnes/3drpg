@@ -89,6 +89,7 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`NameGenerationRequest`](#namegenerationrequest) - public sealed record
 - [`NameGenerator`](#namegenerator) - public static class
 - [`NameUniquenessRegistry`](#nameuniquenessregistry) - public sealed class
+- [`NpcScheduleRules`](#npcschedulerules) - public static class
 - [`OptionActionSummary`](#optionactionsummary) - public sealed record
 - [`OptionMechanicsRules`](#optionmechanicsrules) - public static class
 - [`OverlandGenerator`](#overlandgenerator) - public static class
@@ -2215,6 +2216,19 @@ Pure deterministic CR-scaled procedural encounter roller producing multi-group c
 
 ### Methods
 
+#### `public static bool HasEligibleEntries(GameContent content, string tableId, int partyLevel, int dangerTier)`
+
+Returns whether an encounter table has at least one entry eligible for the party level and danger tier.
+
+**Parameters:**
+
+- `content` (`GameContent`): Composed content.
+- `tableId` (`string`): Encounter table id.
+- `partyLevel` (`int`): Average party level.
+- `dangerTier` (`int`): Danger tier (1..4 normalized).
+
+**Returns:** True when the table can produce an encounter for this party.
+
 #### `public static RolledEncounter Roll(GameContent content, string tableId, int partyLevel, int partySize, int dangerTier, RngState rng)`
 
 Rolls an encounter composition using an explicit RNG state.
@@ -3526,6 +3540,18 @@ Counts carried ammunition of a given type, including ammunition inside container
 - `ammunitionType` (`string?`): Ammunition type keyword such as Arrow, Bolt, Bullet, or Needle; null counts all.
 
 **Returns:** Total matching ammunition count.
+
+#### `public static int CountItem(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, string itemId)`
+
+Counts the total quantity of an item across top-level and contained inventory entries.
+
+**Parameters:**
+
+- `inventory` (`InventoryState`): Inventory to search.
+- `items` (`IReadOnlyDictionary<string, ItemDefinition>`): Item content catalog.
+- `itemId` (`string`): Item content id.
+
+**Returns:** Total quantity owned.
 
 #### `public static string? DescribeAttunementPrerequisites(ItemDefinition item, GameContent content)`
 
@@ -5498,6 +5524,38 @@ Attempts to retrieve a previously assigned name for an entity/category key.
 - `name` (`string`): Assigned display name when found.
 
 **Returns:** True when an assignment exists.
+
+## `NpcScheduleRules`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Deterministic daily schedule evaluation and ambient NPC wandering positions.
+
+### Methods
+
+#### `public static NpcScheduleSlot? ResolveActiveSlot(IReadOnlyList<NpcScheduleSlot>? schedule, long elapsedSeconds)`
+
+Resolves the active schedule slot for a game-clock time.
+
+**Parameters:**
+
+- `schedule` (`IReadOnlyList<NpcScheduleSlot>?`): Daily schedule slots.
+- `elapsedSeconds` (`long`): Game-clock seconds since session start.
+
+**Returns:** Active slot, or null when no schedule slot matches.
+
+#### `public static GridPosition ResolvePosition(GeneratedNpc npc, SceneDefinition? scene, long elapsedSeconds)`
+
+Computes the deterministic current position of a generated NPC based on authored schedules.
+
+**Parameters:**
+
+- `npc` (`GeneratedNpc`): Generated NPC with authored schedule and anchor definition.
+- `scene` (`SceneDefinition?`): Optional scene used to keep wandering positions on walkable cells.
+- `elapsedSeconds` (`long`): Game-clock seconds since session start.
+
+**Returns:** Current grid position.
 
 ## `OptionActionSummary`
 

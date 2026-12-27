@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 1`, `SchemaFingerprint = 1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 2`, `SchemaFingerprint = 4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`1`) + deterministic `SchemaFingerprint` (`1e2364c5...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`2`) + deterministic `SchemaFingerprint` (`4ebbd444...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `1`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `2`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 1,
-  "schemaFingerprint": "1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c",
+  "protocolRevision": 2,
+  "schemaFingerprint": "4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -550,7 +550,7 @@ Validation rules (server-enforced):
 
 ### 4.3 Vault lifecycle (Character Vault)
 
-The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character. Vault characters are imported into a running/new campaign as a campaign-local copy; stats/modifications after import do not automatically sync back.
+The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character. Vault characters are imported into a running/new campaign as a campaign-local copy carrying `VaultCharacterId` + `VaultBaseVersion` linkage. Linked campaign characters automatically sync back to their vault character at level-up, manual save, autosave completion, and session leave/end (and through manual `SyncVaultCharacterRequest`): if the vault is still at the campaign copy's base version it fast-forwards to a new version; if the vault diverged (advanced/imported elsewhere) the server never overwrites it silently and instead creates a new vault branch/copy linked to the campaign character and notifies the player. Campaign saves remain authoritative on vault write failure (dirty state retries at later checkpoints); fork/campaign-only copies without a vault link are not synced.
 
 | Message | Direction / dispatch | Result / notes |
 |---|---|---|
@@ -558,7 +558,7 @@ The Character Vault is per-player persistent storage separate from campaign save
 | `GetVaultCharacterRequest { PlayerId, VaultCharacterId, Version? }` | **Defined in protocol, not wired in runtime** | Currently returns `LobbyErrorEvent { Code = "unsupported_message" }` if sent. Do not rely on it; use vault list summaries and staging/import. |
 | `DeleteVaultCharacterRequest { PlayerId, VaultCharacterId }` | Dispatched | Always returns `VaultCharacterDeletedEvent { PlayerId, VaultCharacterId, Deleted }` (`Deleted=false` when not found/owned; no separate error shape). |
 | `ImportVaultCharacterRequest { PlayerId, VaultCharacterId, CampaignCharacterId, Version? }` | Dispatched | Copies the vault character into a campaign-local character with the supplied `CampaignCharacterId`; response `ImportVaultCharacterResponse`. Failure `LobbyErrorEvent` with lowercased vault error code (`notfound`, `forbidden`, `conflict`, `corrupt`, `io`). In normal lobby play, explicit client import is unnecessary: `StartLobby` imports each staged vault character with a fresh campaign id. |
-| `SyncVaultCharacterRequest { PlayerId, VaultCharacterId, BaseVersion }` | **Defined in protocol, not wired in runtime** | Returns `unsupported_message`. `VaultCharacterSyncedEvent` is likewise defined but unreachable from current server requests. |
+| `SyncVaultCharacterRequest { PlayerId, VaultCharacterId, BaseVersion }` | Dispatched | Finds the requesting player's active campaign character linked to `VaultCharacterId`, runs the same versioned vault sync (fast-forward or new branch on divergence), updates the campaign linkage in memory, logs a branch notice when branch-created, and returns `VaultCharacterSyncedEvent { VaultCharacterId, ResultVaultCharacterId, Version, BranchCreated }`. Failure `LobbyErrorEvent` (`vault_character_not_linked`, lowercased vault code, `io`). Automatic sync also runs at checkpoints/leave. |
 
 - `VaultCharacterId` may also be passed to `StartCharacterRepairRequest` (with optional `GameId` to repair a character already in a session; without `GameId` it loads/mutates the vault record).
 - Lobby character staging (`AssignLobbyCharacterRequest`) enforces vault compatibility with the lobby's campaign/mod stack, including `AllowVaultImport`, `AllowedImportLevelRange`, required content packs, and content references; failures return `character_incomplete` or `vault_character_incompatible`.
@@ -1192,7 +1192,7 @@ All combat actions return `GameActionResponse { Success, Message, Snapshot }` un
 | `CombatAttackRequest` | `PlayerId`, `GameId`, `TargetId`, `OnHitOptions?`, `OptionDamageType?` | Current actor makes a basic weapon/unarmed/monster attack against `TargetId` (visible hostile direct target; server rejects unseen direct targets). `OnHitOptions` selects triggered options on hit (e.g. `eldritch-smite`, `lifedrinker`); `OptionDamageType` chooses damage type where allowed. Attack uses Action allowance (unless rules say otherwise); handles range, roll, damage, conditions, death saves, concentration via rules. |
 | `CombatMoveRequest` | `PlayerId`, `GameId`, `Dx`, `Dy` | `abs(Dx) <= 1`, `abs(Dy) <= 1`, not both zero; moves one grid step (same `Z`) using movement allowance; difficult terrain costs 2 steps, blocked/occupied rejects. Voluntary movement can trigger opportunity attacks by hostile creatures with Reaction and reach, opening `AwaitingReaction` windows and suspending the move step. `IsDisengaged` suppresses OAs. |
 | `CombatEndTurnRequest` | `PlayerId`, `GameId` | Current actor only (controlled). Ends turn; server advances turn order, resets/refreshes reaction at turn start per rules, runs automatic monster turns, and updates snapshot. |
-| `CombatSpecialActionRequest` | `PlayerId`, `GameId`, `Action`, `TargetId?`, `SkillId?`, `ObjectId?`, `Operation?` | `Action` (case-insensitive): `dash`, `dodge`, `disengage`, `hide`, `help`, `shove`, `grapple`, `search`, `study`, `utilize`. `TargetId` for help/shove/grapple/study (Help requires an ally other than self). `SkillId` for search/study (`search`: insight/medicine/perception/survival, default Perception; `study`: arcana/history/investigation/nature/religion, default Investigation). `ObjectId` for utilize as `door:<id>`, `trap:<id>`, or `loot:<id>`; `Operation` is `open`, `close`, `pick`, `disarm`, or `pickup` (simple open/close/pickup use free object interaction if available else Action; pick/disarm use Action; must be adjacent per rules). Search detects hidden traps/secret doors in scene; Study reveals target info on success (DC 15); Utilize applies door/trap/loot events to state/inventory. |
+| `CombatSpecialActionRequest` | `PlayerId`, `GameId`, `Action`, `TargetId?`, `SkillId?`, `ObjectId?`, `Operation?` | `Action` (case-insensitive): `dash`, `dodge`, `disengage`, `hide`, `help`, `shove`, `grapple`, `search`, `study`, `utilize`, `stand`. `TargetId` for help/shove/grapple/study (Help requires an ally other than self). `SkillId` for search/study (`search`: insight/medicine/perception/survival, default Perception; `study`: arcana/history/investigation/nature/religion, default Investigation). `ObjectId` for utilize as `door:<id>`, `trap:<id>`, or `loot:<id>`; `Operation` is `open`, `close`, `pick`, `disarm`, or `pickup` (simple open/close/pickup use free object interaction if available else Action; pick/disarm require carried Thieves' Tools and use Action; must be adjacent per rules). `stand` removes Prone by spending half Speed movement (no Action; fails when movement is insufficient or Speed is 0); moving while Prone crawls at double movement cost and does not stand up. Search detects hidden traps/secret doors in scene; Study reveals target info on success (DC 15); Utilize applies door/trap/loot events to state/inventory, and prying locked doors requires carried Smith's Tools (Strength tool check DC 20). |
 | `CombatBonusActionRequest` | `PlayerId`, `GameId`, `Action` | Current actor only, requires Bonus Action allowance. Known ids: `second-wind` (if feature resource remaining; heals 1d10+level), `cunning-dash` (adds Speed movement this turn), `cunning-disengage` (sets `IsDisengaged=true`). Check `Combat.AvailableBonusActions` for availability; unsupported ids return failure. |
 | `CombatCastSpellRequest` | See Section 11.4 | Casts a spell during combat (or non-offensive beneficial spells during exploration). Consumes action/slot/source, checks range/targeting/visibility/line of effect rules, resolves area/multi-target spells. |
 | `CombatReadyRequest` | See Section 11.5 | Takes the Ready action with a structured trigger + fixed payload; consumes Action and requires a Reaction available; no existing readied action. |
@@ -1323,12 +1323,12 @@ Concentration state is on party/character detail (`ConcentrationSpellId`, `Conce
   - Identity: `CharacterId`, `Name`, `ClassId`/`ClassName`, `SpeciesId`/`SpeciesName`, `LineageId?`, `BackgroundId`/`BackgroundName`, `Level`, `Alignment?`.
   - Defenses/stats: `CurrentHp`, `MaxHp`, `TemporaryHp`, `ArmorClass`, `Initiative`, `Speed`, `ProficiencyBonus`, `HitDie`, `AbilityScores` dictionary (`Strength`, `Dexterity`, `Constitution`, `Intelligence`, `Wisdom`, `Charisma`), `SavingThrows[]`, `Skills[]`, `PassivePerception`, `SpellSaveDC?`, `SpellAttackBonus?`, `ExpertiseSkills[]`, `ToolProficiencies[]`, `WeaponProficiencies[]`, `ArmorTraining[]`, `Languages[]`, `Feats[]`, `Traits[]`.
   - Features/resources: `Features[]` (`GameFeatureSummaryMessage { Id, Name, Description, RemainingUses?, MaxUses? }`), `WeaponMasteries[]` (labels with mastery property), `WeaponAttacks[]` (formatted lines), `ExtraSheetRows` dictionary (custom content rows; e.g. `"Pact Weapon"`, `"Familiar"`, `"Gaze of Two Minds"`, `"Gift of the Protectors Wards"`, `"Familiar Resistance"`).
-  - Inventory/equipment: `Inventory[]` (`GameInventoryEntryMessage` with `EntryId`, `ItemId`, `Name`, `Quantity`, `Weight`, `Description`, `EquippedSlot?`, `Attuned`, `Charges`, `IsContainer`, nested `Contents[]`, `AllowedSlots[]`, `IsUsable`, `TargetsEnemy`, `RequiresAttunement`, `AttunementPrerequisite?`, `IsCursed`, `Detail?`, `AttunementPrerequisitesMet`), `Equipped[]` (`Slot`, `EntryId`, `ItemId`, `Name`, `Detail?`), `TotalWeight`, `CarryCapacity`, `Currency` dictionary `cp/sp/ep/gp/pp`.
+  - Inventory/equipment: `Inventory[]` (`GameInventoryEntryMessage` with `EntryId`, `ItemId`, `Name`, `Quantity`, `Weight`, `Description`, `EquippedSlot?`, `Attuned`, `Charges`, `IsContainer`, nested `Contents[]`, `AllowedSlots[]`, `IsUsable`, `TargetsEnemy`, `RequiresAttunement`, `AttunementPrerequisite?`, `IsCursed`, `Detail?`, `AttunementPrerequisitesMet`), `Equipped[]` (`Slot`, `EntryId`, `ItemId`, `Name`, `Detail?`), `TotalWeight`, `CarryCapacity`, `Currency` dictionary `cp/sp/ep/gp/pp`. Food/drink items (`Food` type plus `rations`, `ale-mug`, `bread-loaf`) are usable and consumed by `UseItemRequest`.
   - Spellcasting: `Cantrips[]`, `PreparedSpells[]`, `Spellbook[]` (display names), `SpellSlots`/`MaxSpellSlots` dictionaries keyed spell level, `CastableSpells[]`, `KnownSpells[]`, `CanPrepareSpells`, `PreparedSpellLimit`, `PrepareSpellCandidates[]`.
   - Effects/status: `Exhaustion`, `IsDead`, `ConcentrationSpellId/Name`, `ConcentrationDurationText?`, `ActiveEffects[]`, `InCombat`, `IsStable`, `DeathSaveSuccesses`, `DeathSaveFailures`.
   - Progression: `ExperiencePoints`, `NextLevelXp`, `PendingLevelUps`.
   - Options/rest: `OptionActions[]` (`GameOptionActionMessage`), `ShortRestSwapGroups[]`, `LongRestSwapGroups[]` (`GameRestSwapGroupMessage { Key, Title, Prompt, MinPicks, MaxPicks, CurrentOptionIds[], Options[] }`), `AttunedCount`, `MaxAttuned`, `WeaponMasteryReplaceOptions[]`/`WeaponMasteryLearnOptions[]` (`GameWeaponMasteryOptionMessage { ItemId, Name, MasteryProperty }`).
-- `GameItemDetailMessage` on entries/equipped/merchant items carries rich item metadata: `Type`, `Category`, `Rarity`, `ValueCopper`, `Weight`, `Size`, `AllowedSlots[]`, weapon fields (`Damage`, `DamageType`, `VersatileDamage`, `WeaponProperties[]`, `MasteryProperty`, `RangeNormalFeet?`, `RangeLongFeet?`, `AmmunitionType?`), armor fields (`ArmorType?`, `BaseArmorClass?`, `ArmorClassBonus?`, `StrengthRequirement?`, `StealthDisadvantage`), `Effects[]`, attunement, charges (`MaxCharges?`, `Recharge?`), tool (`ToolCategory?`), container fields (`IsContainer`, `ContainerCapacityWeightLb?`, `ContainerUsedWeightLb`, `ContainerCapacityCount?`, `ContainerUsedCount`, `ContainerAllowedItemType?`, `ContainerMaxItemSize?`, `ContainerExtradimensional`, `ContainerWeightlessContents`), spell casting from item (`SpellId?`, `ChargesPerCast?`, `SpellCastLevel?`), `Unsupported`, `UnsupportedReason?`, `Description`.
+- `GameItemDetailMessage` on entries/equipped/merchant items carries rich item metadata: `Type`, `Category`, `Rarity`, `ValueCopper`, `Weight`, `Size`, `AllowedSlots[]`, weapon fields (`Damage`, `DamageType`, `VersatileDamage`, `WeaponProperties[]`, `MasteryProperty`, `RangeNormalFeet?`, `RangeLongFeet?`, `AmmunitionType?`), armor fields (`ArmorType?`, `BaseArmorClass?`, `ArmorClassBonus?`, `StrengthRequirement?`, `StealthDisadvantage`), `Effects[]`, attunement, charges (`MaxCharges?`, `Recharge?`), tool (`ToolCategory?`, `ToolAbility?`, `ToolUse?`, `ToolProficiencyId?`), container fields (`IsContainer`, `ContainerCapacityWeightLb?`, `ContainerUsedWeightLb`, `ContainerCapacityCount?`, `ContainerUsedCount`, `ContainerAllowedItemType?`, `ContainerMaxItemSize?`, `ContainerExtradimensional`, `ContainerWeightlessContents`), spell casting from item (`SpellId?`, `ChargesPerCast?`, `SpellCastLevel?`), `Unsupported`, `UnsupportedReason?`, `Description`.
 - Character detail is **not pushed** by the server; it is fetched on demand (the TUI refreshes it before hotbar rendering/management screens). After a state-changing management response, use the refreshed `Detail` embedded in the response; after other actions, re-fetch detail if your UI needs updated sheet/inventory.
 
 ### 12.2 Inventory/equipment management
@@ -1345,6 +1345,7 @@ These requests require `PlayerId`, `GameId`, optional `CharacterId` (defaults to
 | `AttuneInventoryItemRequest` | `EntryId` | Out of combat, active party, alive/conscious; item owned, requires attunement, meets prerequisites, attunement cap not exceeded (validated up front). Starts a **focused Short Rest** (1h, whole-party recovery) with shared-time vote behavior (immediate solo/lone voter; pending proposal otherwise). Applies attunement only on approval; cursed items may take hold with warning. `GameCharacterManagementResponse` (or `LobbyErrorEvent` if session/character missing; prechecks embedded). |
 | `EndAttunementInventoryItemRequest` | `EntryId` | Out of combat, active party, alive/conscious; item must be attuned (validator rejects invalid up front). Also a focused Short Rest with shared-time vote; applies end-attunement on approval. `GameCharacterManagementResponse`. |
 | `DropInventoryItemRequest` | `EntryId`, `Quantity` | Out of combat, active party, alive/conscious, currently exploring a local scene with position; item entry owned; quantity `1..entry.Quantity`; cannot drop equipped cursed attuned item. Removes quantity from inventory and creates a `GroundLoot` at character's cell; snapshot includes it in `Loot`. `GameCharacterManagementResponse`. |
+| `UseToolRequest` | `ItemId`, `Dc?` | Out of combat tool-use ability check with a carried tool (DC 5-30, default 15); advances game clock 10 minutes; returns `GameActionResponse` and reports trained/expertise/untrained status in message. |
 
 Attunement/drop failed validations return `Success=false` in the management response and refreshed `Detail`/`Snapshot`; do not look for a structured `Code` there.
 
@@ -1455,7 +1456,8 @@ SetTrackedQuestRequest { PlayerId, GameId, QuestId? (null/empty to clear) }
 
 - `GetQuestJournalRequest` synchronizes radiant inventory progress and quest progress for the acting character when one is resolvable, reveals quest target scenes, and returns `QuestJournalResponse`. It is allowed while a shared-time vote is pending and does not require a controlled character (it is in the read-only/optional lists); handler resolves a controlled character if available for sync and still returns the journal.
 - `QuestJournalResponse.Quests[]` includes authored quests in world quest state plus non-`Available` radiant quests:
-  - `QuestJournalEntryMessage`: `QuestId`, `Name`, `Description`, `Status` string (`Active`, `ReadyToTurnIn`, `Completed`, `Failed`, `Expired`, `Reassigned`; authored uses stored status strings), `StageName`, `StageDescription`, `Objectives[]`, `Location?`, `IsTracked`.
+  - `QuestJournalEntryMessage`: `QuestId`, `Name`, `Description`, `Status` string (`Active`, `ReadyToTurnIn`, `Completed`, `Failed`, `Expired`, `Reassigned`; authored uses stored status strings), `StageName`, `StageDescription`, `Objectives[]`, `Location?`, `IsTracked`, `ExpiresAtSeconds?` and `RemainingSeconds?` while an active timed radiant quest is running, `CooldownUntilSeconds?` and `CooldownRemainingSeconds?` after a repeatable quest ends (0 remaining means cooldown is complete). `Reassigned` is a terminal lapsed-bounty state (returned to the job pool; a fresh posting may be offered after cooldown); it is not an active handoff or reassignment event.
+- `DismissQuestRequest { PlayerId, GameId, QuestId }` removes a terminal (`Completed`, `Failed`, `Expired`, `Reassigned`) authored/radiant entry from the journal for the party's view (persisted in `WorldState.Flags`); active/ready quests return `quest_not_dismissible`, and `QuestId="*"` dismisses all terminal entries. Expired/terminal transitions append explanatory system log notices (including replacement cooldown timing when repeatable).
   - `QuestObjectiveMessage`: `ObjectiveId`, `Description`, `CurrentCount`, `RequiredCount`, `Completed`, `Optional`, `Location?`.
   - `QuestLocationMessage`: spatial guidance: `SiteId?`, `SceneId?`, `Name`, `Kind` (`"OverlandSite"` or `"Scene"`), `X?`, `Y?`, `IsKnown`, `IsVisited`, `IsCleared`, `IsHere`, `BearingLabel?`, `BearingDegrees?`, `DistanceMiles?`, `EtaFastSeconds?`, `EtaNormalSeconds?`, `EtaSlowSeconds?`.
 - `TrackedQuestId` is the party-shared tracked quest id (null if none). `SetTrackedQuestRequest` accepts an active or `ReadyToTurnIn` authored/radiant quest id; unknown/terminal/other returns `quest_not_trackable`; null/empty clears. Setting tracking requests an autosave and returns refreshed `QuestJournalResponse`.
@@ -1478,11 +1480,12 @@ MerchantTradeRequest { PlayerId, GameId, MerchantId, Action, TargetId, Quantity 
 - Resolves generated merchant or static content merchant by id; requires controlled character and adjacency if merchant has coordinates (`too_far`).
 - Records NPC interaction and syncs radiant quest inventory; side effects logged/state set if feedback.
 - Returns `MerchantInventoryResponse`:
-  - `MerchantId`, `MerchantName`, `Description`, `MerchantCopper` (merchant's available coins), `PlayerCopper` (controlled character's total copper, capped int), `Stock[]`, `SellableItems[]`, `Services[]`, `Buyback[]`, `PlayerDetail?` (`GameCharacterDetailResponse` for the shopping character, fresh).
+  - `MerchantId`, `MerchantName`, `Description`, `MerchantCopper` (merchant's available coins), `PlayerCopper` (controlled character's total copper, capped int), `Stock[]`, `SellableItems[]`, `Services[]`, `Buyback[]`, `PlayerDetail?` (`GameCharacterDetailResponse` for the shopping character, fresh), `Recipes[]`.
   - `MerchantStockItemMessage`: `ItemId`, `Name`, `Quantity`, `PriceCopper`, `Detail?` (`GameItemDetailMessage`).
   - `MerchantSellableItemMessage`: `ItemId`, `Name`, `Quantity`, `SellPriceCopper`, `EntryId`, `Detail?`, `IsEquipped`, `IsAttuned`, `UnsellableReason?` (e.g. container not empty), `Charges`.
   - `MerchantBuybackItemMessage`: `BuybackId`, `ItemId`, `Name`, `Quantity`, `UnitPriceCopper`, `Charges`, `Detail?`.
   - `MerchantServiceMessage`: `ServiceId`, `Name`, `Description`, `CostCopper`.
+  - `MerchantRecipeMessage`: `RecipeId`, `Name`, `Description`, `OutputItemId`, `OutputName`, `OutputQuantity`, `RawMaterialCostCopper`, `CommissionFeeCopper`, `TotalCostCopper`, `CraftingHours`, `RequiredTools[]` (display names; commission is performed by the merchant with station/tools supplied).
 - Prices are copper pieces; merchant stock/sell price multipliers are applied server-side per merchant trade policy.
 
 `MerchantTradeRequest`:
@@ -1492,12 +1495,15 @@ MerchantTradeRequest { PlayerId, GameId, MerchantId, Action, TargetId, Quantity 
 | `"buy"` | item content `ItemId` | >=1, <= stock | Pays `unitPrice * qty` from controlled character, adds item(s) to inventory, decrements merchant stock, increases merchant copper; message includes total cp. Fails softly (`GameActionResponse.Success=false`) for unknown item/low stock/insufficient coin/overflow. |
 | `"sell"` | inventory `EntryId` | 1..owned quantity | Requires top-level entry, no non-empty container contents, merchant enough coin; removes item(s), creates/reuses buyback ledger entry with unit payout, adds currency to player, decreases merchant copper; unequips/ends attunement record for sold entry. |
 | `"buyback"` | buyback `BuybackId` | 1..ledger quantity | Pays buyback unit price, restores item(s) (with preserved item state/charges), decrements/removes buyback ledger, adds copper to merchant. |
-| `"service"` | service content `ServiceId` | must be `1` | Pays service `BaseCostCopper`, adds to merchant copper; known service effects: ids containing `"lodging"` or `"cure"` restore controlled character's HP to max; other services apply by rule/content. |
-| other | — | — | `Success=false` "Unknown merchant trade action ...". |
+| `"service"` | service content `ServiceId` | must be `1` | Pays the service's base copper cost and adds it to merchant copper (rejected at the same coin in combat). `Hireling` services create a timed active service (`WorldState.Counters` + snapshot `ActiveServices[]`; duplicate active hiring rejected; dismiss via `DismissActiveServiceRequest`; expires by game clock). `Lodging` starts/advances/completes a Long Rest of the lodging duration (advances clock, restores HP/slots/resources per rest rules, respects Long Rest cooldown; fails without charging if rest cannot start). Healing/spellcasting services restore controlled character HP to max; services without an implemented effect fail without charging. |
+| `"commission"` | recipe content `RecipeId` | must be `1` | Requires `AllowMerchantCommission`, no active combat, and deterministic recipe offered by this merchant; consumes any `Consumed` recipe ingredients from inventory and pays `RawMaterialCostCopper + CommissionFeeCopper` atomically, advances game clock by `CraftingHours` (or `CraftingDays * 8h` when hours is 0), adds `OutputQuantity` of the output item, and adds payment to merchant copper. Fails without charging/time advance on missing ingredients, insufficient coin, or non-commissionable recipe. |
+| other | - | - | `Success=false` "Unknown merchant trade action ...". |
 
 - Trade response is `GameActionResponse` (refreshed snapshot/message), not a fresh `MerchantInventoryResponse`; **re-request `GetMerchantInventoryRequest`** after a successful trade to refresh stock/sellables/buyback/services/player coin, and fetch `GetCharacterDetailRequest`/use `PlayerDetail` for inventory display. (The trade `Message` and snapshot are authoritative for state; merchant catalog is server-side.)
+- `DismissActiveServiceRequest { PlayerId, GameId, ServiceId }` returns `GameActionResponse`; it removes an active purchased service (for example `hireling-skilled`) from `GameState.WorldState.Counters` and the snapshot `ActiveServices[]`, without refunding unused time. Expired counters are ignored by snapshots and can be replaced by purchasing the service again.
 - In `MerchantInventoryResponse`/trade, `Dictionary` fields use copper base; format `Currency` breakdown for display.
 - Merchants also act as NPC interactions for radiant quests (`RecordNpcInteracted`/inventory sync), so a purchase/sell/inventory open can produce quest feedback in log/snapshot.
+- `UseToolRequest { PlayerId, GameId, ItemId, Dc? }` → `GameActionResponse`: outside combat, requires the controlled character to carry the tool item, resolves an ability tool check (tool ability or category default) against `Dc` (clamped 5-30, default 15) with the character's tool proficiency/expertise bonus if trained, advances the game clock by 10 minutes, and returns success/failure with the check breakdown in `Message`. Tool-use item details (`GameItemDetailMessage.ToolAbility/ToolUse/ToolProficiencyId`) drive inventory/context menus; Thieves' Tools are required for lockpicking/trap disarm checks and Smith's Tools can pry locked doors (`ExplorationDoorActionRequest.Action="pry"`).
 
 ### 13.5 Factions and bounty
 
@@ -1733,7 +1739,7 @@ Push routing for a successful `GameChatRequest`:
 |---|---|
 | `bad_message` | Frame/envelope/payload could not be unpacked (unknown type, empty wire/payload, invalid data). `RequestId` may be empty if envelope failed. |
 | `server_error` | Unexpected exception while handling a request. |
-| `unsupported_message` | Valid request DTO not handled by runtime dispatch (includes defined-but-unwired `GetVaultCharacterRequest`, `SyncVaultCharacterRequest`, and any event sent as a request). |
+| `unsupported_message` | Valid request DTO not handled by runtime dispatch (includes defined-but-unwired `GetVaultCharacterRequest` and any event sent as a request). |
 | `game_not_found` | Session not found, caller not a session participant (or in-game lobby member for snapshot registration), or wrong game id. |
 | `lobby_not_found` | Lobby id/join code does not exist or is closed. |
 | `not_a_member` | Caller is not a member of the lobby (`GetLobbyStateRequest`). |
@@ -1852,7 +1858,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 107 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 111 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -1871,10 +1877,10 @@ All 107 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `ListVaultCharactersRequest` | `VaultListResponse` | — |
 | `DeleteVaultCharacterRequest` | `VaultCharacterDeletedEvent` | `Deleted=false` in event on failure (no error code). |
 | `ImportVaultCharacterRequest` | `ImportVaultCharacterResponse` | `LobbyErrorEvent` lowercased vault codes (`notfound`, `forbidden`, `conflict`, `corrupt`, `io`). |
+| `SyncVaultCharacterRequest` | `VaultCharacterSyncedEvent` (`VaultCharacterId`, `ResultVaultCharacterId`, `Version`, `BranchCreated`) | `LobbyErrorEvent` (`vault_character_not_linked` when no active campaign character is linked, lowercased vault error code, `io`). |
 | `StartCharacterRepairRequest` | `CharacterRepairStepResponse` | `LobbyErrorEvent` (`session_not_found`, `character_not_found`, `vault_not_found`, `invalid_selection`). |
 | `SubmitCharacterRepairChoiceRequest` | `CharacterRepairStepResponse` | `LobbyErrorEvent` (`session_not_found`/`character_not_found`/`vault_not_found`/`vault_sync_failed`, repair error code). |
-| `GetVaultCharacterRequest` (defined, unwired) | — | `LobbyErrorEvent unsupported_message`. |
-| `SyncVaultCharacterRequest` (defined, unwired) | — | `LobbyErrorEvent unsupported_message`. `VaultCharacterSyncedEvent` not emitted. |
+| `GetVaultCharacterRequest` (defined, unwired) | - | `LobbyErrorEvent unsupported_message`. |
 
 ### 18.2 Character creation
 
@@ -1995,8 +2001,11 @@ All 107 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `ChooseDialogueOptionRequest` | `DialogueStateResponse` | `LobbyErrorEvent` (`game_not_found`, `character_not_found`, `no_active_dialogue`, `choice_not_found`, `choice_unavailable`). |
 | `GetQuestJournalRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`). |
 | `SetTrackedQuestRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`, `quest_not_trackable`). |
+| `DismissQuestRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`, `quest_not_found`, `quest_not_dismissible`); `QuestId="*"` removes all terminal authored/radiant entries. |
 | `GetMerchantInventoryRequest` | `MerchantInventoryResponse` | `LobbyErrorEvent` (`game_not_found`, `character_not_found`, `merchant_not_found`, `too_far`). |
-| `MerchantTradeRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (merchant/char not found, too far, bad qty/action, unknown item/entry/buyback/service, stock/coin/overflow/container/etc.); `LobbyErrorEvent` (`game_not_found`). |
+| `MerchantTradeRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (merchant/char not found, too far, bad qty/action, unknown item/entry/buyback/service/recipe, insufficient coin/materials, stock/overflow/container/etc.); `LobbyErrorEvent` (`game_not_found`). |
+| `DismissActiveServiceRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (unknown/not active service, in combat); `LobbyErrorEvent` (`game_not_found`). |
+| `UseToolRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (not a tool, tool not carried, in combat); `LobbyErrorEvent` (`game_not_found`). |
 | `GetFactionsAndBountyRequest` | `FactionsAndBountyResponse` | `LobbyErrorEvent` (`game_not_found`). |
 
 ### 18.10 Saves
@@ -2340,7 +2349,7 @@ Top-level view mode of a game session.
 
 Every public `[MessagePackObject]` DTO in `Engine.Protocol` is listed here (except `WireMessage`, documented in Section 2.3). The frozen handshake messages (`hello`, `welcome`, `rejected`) are intentionally **not** `[MessagePackObject]` DTOs, are not in this catalog, and are documented separately as string-keyed maps in Section 2.2. For each DTO, the table gives the wire key index, field name, C#/wire field type, and source XML documentation summary (cleaned for brevity). Type names are the exact strings sent in `WireMessage.Type` with the `Engine.Protocol.` prefix, e.g. `Engine.Protocol.GameSnapshotResponse`. Namespaces/type names must match exactly.
 
-> **Reserved / non-live types:** `GetVaultCharacterRequest`, `SyncVaultCharacterRequest`, and `VaultCharacterSyncedEvent` are defined but not wired in the runtime (`unsupported_message`/never emitted); `PresenceUpdatedEvent` is defined but the runtime emits `GamePresenceUpdatedEvent`/snapshot/lobby presence instead; `CreationSelectionConfirmed` and `PartyUpdatedMessage` are only produced by the legacy `CharacterCreationService` and are not returned by live runtime creation handlers (which return `CreationStepResponse`/`CharacterCreatedMessage`); `SaveSlotMessage` does not carry `WorldgenPresetId` even though saves persist it internally.
+> **Reserved / non-live types:** `GetVaultCharacterRequest` is defined but not wired in the runtime (`unsupported_message`); `PresenceUpdatedEvent` is defined but the runtime emits `GamePresenceUpdatedEvent`/snapshot/lobby presence instead; `CreationSelectionConfirmed` and `PartyUpdatedMessage` are only produced by the legacy `CharacterCreationService` and are not returned by live runtime creation handlers (which return `CreationStepResponse`/`CharacterCreatedMessage`); `SaveSlotMessage` does not carry `WorldgenPresetId` even though saves persist it internally.
 
 ### 20.1 Connection, Profiles, Social & Vault
 
@@ -3586,11 +3595,11 @@ Authoritative game snapshot for the TUI game screen.
 | 17 | `Merchants` | `SceneMerchantSnapshotMessage[]` | Merchants present in the current scene. |
 | 18 | `ProjectionMode` | `SceneProjectionMode` | Server-side projection mode used to build this snapshot. |
 | 19 | `ActiveZ` | `int` | Active vertical elevation layer Z. |
-| 20 | `ElevationFeet` | `int` | Canonical floor elevation in feet for `ActiveZ`. |
-| 21 | `CeilingHeightFeet` | `int` | Clear ceiling height in feet for `ActiveZ`. |
-| 22 | `VerticalConnectors` | `SceneVerticalConnectorSnapshotMessage[]` | Vertical connectors visible on the active layer (or all layers in `Full3D`). |
+| 20 | `ElevationFeet` | `int` | Canonical floor elevation in feet for ActiveZ. |
+| 21 | `CeilingHeightFeet` | `int` | Clear ceiling height in feet for ActiveZ. |
+| 22 | `VerticalConnectors` | `SceneVerticalConnectorSnapshotMessage[]` | Vertical connectors visible on the active layer (or all layers in Full3D). |
 | 23 | `DepthHints` | `SceneDepthHintSnapshotMessage[]` | Drop-off depth hints for void cells looking down onto a lower floor. |
-| 24 | `Layers` | `SceneLayerSnapshotMessage[]` | Full 3D elevation layers (populated when `ProjectionMode` is `Full3D`). |
+| 24 | `Layers` | `SceneLayerSnapshotMessage[]` | Full 3D elevation layers (populated when ProjectionMode is Full3D). |
 | 25 | `ViewMode` | `GameViewMode` | Current view mode (Overland or LocalScene). |
 | 26 | `OverlandPosition` | `OverlandCoordinateMessage?` | Current overland position when the session is procedural. |
 | 27 | `PendingTravel` | `PendingTravelMessage?` | Pending interrupted overland travel summary, if any. |
@@ -3607,6 +3616,19 @@ Authoritative game snapshot for the TUI game screen.
 | 38 | `LowestZ` | `int` | Lowest elevation layer Z in the active local scene. |
 | 39 | `HighestZ` | `int` | Highest elevation layer Z in the active local scene. |
 | 40 | `CurrentLightLevel` | `string?` | Light level ("Bright", "Dim", or "Darkness") at the observing character's cell when known. |
+| 41 | `ActiveServices` | `GameActiveServiceMessage[]` | Active purchased services (hirelings, temporary benefits) currently in effect. |
+
+#### `GameActiveServiceMessage`
+
+One active purchased service status entry embedded in a game snapshot.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `ServiceId` | `string` | Service id. |
+| 1 | `Name` | `string` | Service display name. |
+| 2 | `Description` | `string` | Service description. |
+| 3 | `ExpiresAtSeconds` | `long` | Game-clock second when the service expires. |
+| 4 | `RemainingSeconds` | `long` | Remaining duration in seconds. |
 
 #### `GameTrackedQuestMessage`
 
@@ -3882,6 +3904,9 @@ Server-derived canonical item detail for inspection, sorting, and comparison.
 | 38 | `Unsupported` | `bool` | Whether the item is marked unsupported by content metadata. |
 | 39 | `UnsupportedReason` | `string?` | Unsupported reason when provided. |
 | 40 | `Description` | `string` | Item description text. |
+| 41 | `ToolAbility` | `string?` | Ability used for tool checks. |
+| 42 | `ToolUse` | `string?` | SRD tool-use description. |
+| 43 | `ToolProficiencyId` | `string?` | Tool proficiency id granted or required by the tool. |
 
 #### `GameEquippedItemMessage`
 
@@ -4816,6 +4841,10 @@ One quest entry in the quest journal.
 | 6 | `Objectives` | `QuestObjectiveMessage[]` | Objectives for the current stage. |
 | 7 | `Location` | `QuestLocationMessage?` | Primary spatial guidance location for the current stage/objective. |
 | 8 | `IsTracked` | `bool` | Whether this quest is the party's tracked quest. |
+| 9 | `ExpiresAtSeconds` | `long?` | Game-clock second when an active timed quest expires. |
+| 10 | `RemainingSeconds` | `long?` | Remaining seconds before an active timed quest expires. |
+| 11 | `CooldownUntilSeconds` | `long?` | Game-clock second when a repeatable terminal quest's re-offer cooldown ends. |
+| 12 | `CooldownRemainingSeconds` | `long?` | Remaining seconds until a repeatable terminal quest may be offered again. |
 
 #### `QuestLocationMessage`
 
@@ -4859,6 +4888,16 @@ Request to track or untrack a party quest.
 | 0 | `PlayerId` | `Guid` | Requesting player id. |
 | 1 | `GameId` | `Guid` | Game id. |
 | 2 | `QuestId` | `string?` | Quest id to track, or null/empty to untrack. |
+
+#### `DismissQuestRequest`
+
+Request to dismiss terminal quest entries from the journal list.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `QuestId` | `string` | Quest id to dismiss, or "*" to dismiss all terminal quests. |
 
 #### `GetMerchantInventoryRequest`
 
@@ -4924,6 +4963,24 @@ One service offered by a merchant (lodging, spellcasting, healing, etc.).
 | 2 | `Description` | `string` | Service description. |
 | 3 | `CostCopper` | `int` | Cost in copper pieces. |
 
+#### `MerchantRecipeMessage`
+
+One crafting recipe or special order offered by a merchant.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `RecipeId` | `string` | Recipe id. |
+| 1 | `Name` | `string` | Recipe name. |
+| 2 | `Description` | `string` | Commission description. |
+| 3 | `OutputItemId` | `string` | Output item id. |
+| 4 | `OutputName` | `string` | Output item display name. |
+| 5 | `OutputQuantity` | `int` | Output quantity. |
+| 6 | `RawMaterialCostCopper` | `int` | Raw material cost in copper pieces. |
+| 7 | `CommissionFeeCopper` | `int` | Commission fee in copper pieces. |
+| 8 | `TotalCostCopper` | `int` | Total commission cost in copper pieces. |
+| 9 | `CraftingHours` | `double` | Crafting time in hours. |
+| 10 | `RequiredTools` | `string[]` | Required tool item display names. |
+
 #### `MerchantInventoryResponse`
 
 Server response describing a merchant's inventory, services, and player coin balance.
@@ -4940,6 +4997,7 @@ Server response describing a merchant's inventory, services, and player coin bal
 | 7 | `Services` | `MerchantServiceMessage[]` | Services offered by the merchant. |
 | 8 | `Buyback` | `MerchantBuybackItemMessage[]` | Previously sold items available to buy back. |
 | 9 | `PlayerDetail` | `GameCharacterDetailResponse?` | Shopping character's fresh detail for comparison and affordability. |
+| 10 | `Recipes` | `MerchantRecipeMessage[]` | Crafting recipes/commissions offered by this merchant. |
 
 #### `MerchantTradeRequest`
 
@@ -4953,6 +5011,27 @@ Request to buy an item, sell an item, or purchase a service from a merchant.
 | 3 | `Action` | `string` | Action: "buy" (item id target), "sell" (inventory entry id target), "buyback" (buyback ledger entry id target), or "service" (service id target). |
 | 4 | `TargetId` | `string` | Item id, inventory entry id, buyback entry id, or service id based on `Action`. |
 | 5 | `Quantity` | `int` | Quantity; must be positive and within available limits. |
+
+#### `DismissActiveServiceRequest`
+
+Request to dismiss an active purchased service such as a hired specialist.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `ServiceId` | `string` | Service id to dismiss. |
+
+#### `UseToolRequest`
+
+Request to perform a general tool-use ability check with a carried tool item.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `ItemId` | `string` | Carried tool item id. |
+| 3 | `Dc` | `int?` | Optional difficulty class (default 15). |
 
 #### `GetFactionsAndBountyRequest`
 
@@ -5832,10 +5911,10 @@ Decoding arrays by key: read array header (expect length >= max key + 1; if shor
 
 The server sends terrain symbols and structured state; it does not require a particular glyph palette. The reference TUI's presentation (established by the TUI polish work and useful for third-party terminal/Gold-box clients) uses these conventions:
 
-- **Local slice overlay priority** (`LocalScenePresenter.BuildSliceView`): start from `TerrainRows`; place lit `Lights` as `L` only on non-wall, non-void cells; overlay doors (secret undiscovered rendered as wall `#`; open `'`; locked `D`; unlocked/closed `+`), detected/triggered traps (`!` detected armed, `*` triggered, `x` disarmed; undetected and untriggered traps skipped), exits `>`, merchants `M`, NPCs `N`, loot `$`, party `@`, visible living enemies as sequential letters `a`, `b`, ..., then client-local last-known unseen enemies as `?` (never on `@` or `#`). Connector glyphs (`<` up, `>` down, `=` ramp, `H` ladder, `^`/`v` ledge) and drop-off `:` come from the server display rows/vertical connectors. Public legend text: `@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  ! trap  * triggered  x disarmed  L light  ? last known  |  < up  = ramp  H ladder  ^/v ledge  : drop`.
+- **Local slice overlay priority** (`LocalScenePresenter.BuildSliceView`): start from `TerrainRows`; place lit `Lights` as `L` only on non-wall, non-void cells; overlay doors (secret undiscovered rendered as wall `#`; open `'`; locked `D`; unlocked/closed `+`), detected/triggered traps (`!` detected armed, `*` triggered, `x` disarmed; undetected and untriggered traps skipped), exits `>`, merchants `M`, NPCs `N`, loot `$`, party `@`, visible living enemies grouped by monster kind as sequential letters `a`, `b`, ... on the active slice (threat color by MaxHp band; selected target highlighted by an overlay/border without replacing its glyph), then client-local last-known unseen enemies as `?` (never on `@` or `#`). Connector glyphs (`<` up, `>` down, `=` ramp, `H` ladder, `^`/`v` ledge) and drop-off `:` come from the server display rows/vertical connectors; DawnLike mode renders terrain symbols `T` forest, `^` hill, `~` water, `:` marsh, `,` rough as distinct terrain tiles and overlays target borders rather than replacing the underlying tile. Public legend text: `@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  ! trap  * triggered  x disarmed  L light  ? last known  |  < up  = ramp  H ladder  ^/v ledge  : drop`.
 - **Slice indicator**: show `Slice Z=<n> · Floor <ElevationFeet> ft · Ceiling <CeilingHeightFeet> ft`, plus layer range/count (`Layers Z=<LowestZ>..<HighestZ> (<LayerCount> total)`) when `LayerCount > 0` and `Light <CurrentLightLevel>` when present; list active-slice connectors from `VerticalConnectors[]` (`kind (glyph) at (x,y) -> Z=toZ`).
 - **Overland glyphs**: revealed/visited tiles use road/water/terrain precedence: bridge `=`, water `~`, river `r`, highway `#`, road `-`, trail `:`, forest/wood/timber `"`, hills/crags/mountains/ridges `^`, marsh/moor/swamp `,`, tundra/frozen `` ` ``, otherwise `.`. Discovered sites: Settlement `S`, Camp `C`, Dungeon `D`, Ruin `R`, Cave `V`, Shrine `+`, Landmark `*`, custom/unknown `?`; party `@` overrides; tracked target `!` overrides site glyph. Fog: unexplored blocks blank; Revealed dim (e.g. grey); Visited full color. Overview mode downsamples whole map into the viewport with visited-over-revealed precedence and overlays discovered sites/party; Local mode centers party or camera override. Highlight selected-route cells (reference uses cyan background) without altering plain-text glyphs. Show local viewport bounds or overview scale plus legend (party, tracked `!`, site/terrain/road/fog, route preview).
-- **Transitions and HUD**: emit explicit notices when entering a scene from overland, traveling between local scenes, and returning to overland (reference uses `TuiPresentationFeedback.DetectTransition`); HUD shows scene/overland mode, slice indicator, pending travel with `[Enter]` continue hint, tracked quest objective/location, rest/pending shared-time state, participants/presence/network badge, and logs.
+- **Transitions and HUD**: emit explicit notices when entering a scene from overland, traveling between local scenes, and returning to overland (reference uses `TuiPresentationFeedback.DetectTransition`); HUD shows scene/overland mode, slice indicator, pending travel with `[Enter]` continue hint, tracked quest objective/location with expiry timing, current overland danger tier/home distance, rest/pending shared-time state, active purchased services (`ActiveServices[]`, remaining duration; dismissible via `DismissActiveServiceRequest`), participants/presence/network badge, and logs.
 - **Inspector overlay (host-gated diagnostics)**: optional client overlay (reference default `F4`, rebindable) that fetches `GetRunDiagnosticsRequest` when enabled and when view/scene/position/clock changes, then renders an `INSPECTOR` section with run/theme/preset/generator, map dimensions/tile miles, party coordinates, tile biome/danger/road/water/river/bridge/elevation, region key/culture, fog/site/route counts, host seed/total/undiscovered/realized counts (`hidden (host only)` for non-host), local scene/layer/slice/focus/lighting/door/trap/connector stats, pending travel, combat/view mode. Never read hidden map/site data client-side for this; use only snapshots + diagnostics response.
 - **State presentation**: show party statuses clearly (`Dying X/Y`, `Stable 0 HP`, `Unconscious 0 HP`, `Dead`), action economy (`Action N | Bonus N | Reaction N | Move N ft`), active effects/conditions/concentration, readied action/pending reaction prompt, shared-time proposal panel with voters/choices/deadline, and defeat summary noting "Defeat was NOT saved" with host retry/load/leave and non-host wait/leave options.
 
@@ -5882,7 +5961,7 @@ Because automatic peer snapshot pushes are limited (Section 8.2), independent cl
 - Using sender's own client snapshot for peers (server tailored pushes/requeries are authoritative; observer-specific hidden data differs).
 - Treating undetected traps/secret doors from snapshot arrays as visible/known; treating omitted overland tiles as empty/passable.
 - Sending `GameChatRequest` with `System` or expecting lobby chat event pushes (lobby chat is delivered via `LobbyStateUpdatedEvent`).
-- Relying on `GetVaultCharacterRequest`/`SyncVaultCharacterRequest` (unwired) or on automatic peer broadcast for non-action responses.
+- Relying on unwired `GetVaultCharacterRequest` (use vault summaries/staging/import and the automatic or manual sync flow) or on automatic peer broadcast for non-action responses.
 - Storing hotbars server-side or assuming `UseItemRequest` uses inventory `EntryId` instead of item content id.
 - Forgetting that `LevelUpCharacterRequest`/`GameActionResponse` have no `Code` and that action failures still return a fresh snapshot.
 - Ignoring `PendingSharedTimeAction` / `AwaitingReaction` (resulting in `shared_time_pending` or invalid action failures).

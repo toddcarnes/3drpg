@@ -73,11 +73,13 @@ The loader does not hard-code which content types a kind may contain: a Mod or C
 
 ### 2.2 Pack discovery and storage paths
 
-`ContentPackLoader.DiscoverBuiltInPacks(contentRoot)` scans:
+`ContentPackLoader.DiscoverBuiltInPacks(contentRoot, preferCompiledArchives: true)` scans:
 
-1. `Content/Base/` if it contains `pack.json`; otherwise `Content/base-srd.3drpgpack`.
+1. `Content/Base/` if it contains `pack.json`; otherwise `Content/base-srd.3drpgpack` (or a compiled-only `Content/Compiled/*.3drpgpack` set).
 2. Every loose directory containing `pack.json`, and every `*.3drpgpack` archive, directly under `Content/Campaigns/`.
 3. The same for `Content/Mods/`.
+4. When `preferCompiledArchives` is true (runtime default), compiled archives under `Content/Compiled/*.3drpgpack` are used for each pack when the archive is newer than or equal to all loose source files; when loose pack directories are absent (compiled-only deployment), those archives are discovered directly with no freshness check. Passing the `Content/Compiled` directory itself as the content root also works. `ContentPipeline` passes `preferCompiledArchives: false` so it always validates and compiles loose source packs.
+5. If neither loose packs nor compiled archives are found, `JsonContentLoader` fails startup with an actionable `InvalidDataException` naming the content root and the expected `Base/pack.json` / `Compiled/*.3drpgpack` locations; it does not run with empty content.
 
 At runtime the server also builds a **Pack Registry** from a user packs root (default `<data-dir>/packs`). It scans three locations, in order:
 
@@ -325,7 +327,7 @@ Content/Compiled/
   example-hearthfire-charm.3drpgpack
 ```
 
-The generated `manifest.json` in each compiled pack records `PackId`, `PackVersion`, `ContentHash`, `GeneratedAt` (UTC), `ContentTypes` present, and `FileHashes` (lowercase SHA-256 per compiled `.msgpack` file). `Content/Compiled/` is git-ignored and rebuilt by CI/release; it is not required for local JSON authoring.
+The generated `manifest.json` in each compiled pack records `PackId`, `PackVersion`, `ContentHash`, `GeneratedAt` (UTC), `ContentTypes` present, and `FileHashes` (lowercase SHA-256 per compiled `.msgpack` file). `Content/Compiled/` is git-ignored and rebuilt by CI/release; it is not required for local JSON authoring. Published `Engine.Server` artifacts ship only the compiled `Content/Compiled/*.3drpgpack` archives (not the loose `Base/`, `Campaigns/`, `Mods/` JSON source directories or `Schemas/`). `Compiled/<id>/` sidecar directories are build intermediates used to assemble archives and are not required at runtime.
 
 ### 4.2 Archive safety and import behavior
 

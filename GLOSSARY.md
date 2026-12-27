@@ -30,9 +30,9 @@
 
 **Presentation Interpolation**: Client-local visual animation/tweening of server-confirmed positions/steps plus camera/audio smoothing; the only latency-masking policy allowed in 1.0 and never authoritative. Client-side prediction/reconciliation and combat latency compensation are out of scope for 1.0 (#98), because the protocol is server-authoritative, turn-oriented, and discrete-step with no real-time simulation tick.
 
-**Protocol Revision**: Monotonic integer protocol-contract version exchanged in the client/server handshake (design from #102, implemented by #103; `ProtocolVersion.Revision = 1`). It bumps on any wire-visible change to framing/envelope, handshake semantics, public MessagePack DTO layouts, wire enum integers, request/response/push/error behavior, or client-visible state; pre-1.0 connections require an exact match together with the schema fingerprint.
+**Protocol Revision**: Monotonic integer protocol-contract version exchanged in the client/server handshake (design from #102, implemented by #103; `ProtocolVersion.Revision = 2`). It bumps on any wire-visible change to framing/envelope, handshake semantics, public MessagePack DTO layouts, wire enum integers, request/response/push/error behavior, or client-visible state; pre-1.0 connections require an exact match together with the schema fingerprint.
 
-**Protocol Schema Fingerprint**: Deterministic lowercase-hex fingerprint (SHA-256 of the canonical `3drpg.protocol-schema/1` manifest, LF line endings) generated from `Engine.Protocol` DTO key/type metadata (including `WireMessage`), `Engine.Protocol` enum integer values, and the canonical `ProtocolWireEnums` contracts for wire enums carried in int fields; exchanged in the handshake to detect accidental wire-layout drift automatically. Current value: `1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c`. Diagnostic app/build versions and content/save versions are separate.
+**Protocol Schema Fingerprint**: Deterministic lowercase-hex fingerprint (SHA-256 of the canonical `3drpg.protocol-schema/1` manifest, LF line endings) generated from `Engine.Protocol` DTO key/type metadata (including `WireMessage`), `Engine.Protocol` enum integer values, and the canonical `ProtocolWireEnums` contracts for wire enums carried in int fields; exchanged in the handshake to detect accidental wire-layout drift automatically. Current value: `4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c`. Diagnostic app/build versions and content/save versions are separate.
 
 **Handshake Envelope**: Permanently frozen, minimal string-keyed MessagePack map used only for the first protocol exchange (`magic = "3drpg.handshake"`, `bootstrap = 1`, `kind` = `hello`/`welcome`/`rejected`, plus kind-specific fields and optional extensible capability/limit maps). It is independent of the evolving `WireMessage`/DTO catalog, capped at 64 KiB, applied once per TCP connection before normal protocol traffic under a strict first-frame gate (default 10 s timeout), and is versioning/diagnostics only, not authentication or encryption. Rejections carry a machine-readable code, actionable message, server version, and expected/received revision/fingerprint values before the connection closes.
 
@@ -252,7 +252,11 @@
 
 **Charges**: Limited uses stored by a Magic Item or item instance, spent on activation and restored by structured recharge rules.
 
-**Tool**: An item with a tool category, proficiency mapping, optional kit contents, and structured use actions.
+**Tool**: An item with a tool category, proficiency mapping, optional kit contents, and structured use actions. Tool actions use `UseToolRequest` ability checks (tool ability/category default, DC 5-30, 10-minute clock cost, proficiency/expertise bonus when trained), carried-tool requirements for lockpicking/trap disarming (Thieves' Tools) and prying doors (Smith's Tools DC 20), and merchant commission recipes requiring authored tool item ids; self-crafting and durable item repair remain out of scope for 1.0 and are represented by merchant commissions/station tools rather than silently billed no-ops.
+
+**Active Service**: A purchased timed service (such as a Skilled Hireling) stored in `WorldState.Counters` under `service.active.<serviceId>` and surfaced in `GameSnapshotResponse.ActiveServices[]` with expiry/remaining game-clock seconds. Active services expire automatically by game clock and can be dismissed via `DismissActiveServiceRequest`; duplicate active hiring is rejected. Lodging services execute a real Long Rest of the service duration instead of a simple coin charge.
+
+**Compiled-Only Content Distribution**: Server releases ship only `Content/Compiled/*.3drpgpack` archives (no loose JSON source packs). `ContentPackLoader.DiscoverBuiltInPacks` prefers a compiled archive newer than or equal to its loose source pack when both exist (dev), and discovers compiled archives directly when loose packs are absent (release). `ContentPipeline` always validates loose source packs. Missing both loose and compiled content is a fail-fast `InvalidDataException` naming the expected locations.
 
 **Origin Feat**: The feat granted by a character's background; using or gaining feats beyond creation belongs to progression.
 
@@ -372,7 +376,7 @@
 
 **Vault Character**: A character stored in the Character Vault with version history and sync metadata.
 
-**Vault Sync**: Automatic versioned write-back of a linked campaign character's progress to its vault character at save checkpoints or session end, creating a new branch on divergence instead of overwriting.
+> **Vault Sync**: Automatic versioned write-back of a linked campaign character's progress to its vault character at level-up, manual save, autosave completion, and session leave/end (plus manual `SyncVaultCharacterRequest`), creating a new branch/copy and notifying the player on divergence instead of overwriting. Unchanged payloads are skipped; vault write failures leave the campaign save authoritative and retry at later checkpoints; campaign saves preserve `VaultCharacterId`/`VaultBaseVersion` linkage (including branch ids after divergence).
 
 **Friend Request**: A symmetric request to connect two player profiles; acceptance makes both players Friends.
 
@@ -488,7 +492,7 @@
 
 **Haggling**: A bounded social interaction using Skill checks to negotiate a Merchant's price, patience, or attitude; configurable.
 
-**Service**: A purchasable content-defined offering such as spellcasting, hirelings, lodging, repairs, healing, identification, training, or crafting.
+**Service**: A purchasable content-defined offering such as spellcasting, hirelings, lodging, repairs, healing, identification, training, or crafting. Merchant-bound NPCs expose services (and buy/sell/buyback, lodging, food/drink, commissions) in a unified talk/context menu; services without implemented runtime effects fail without charging coin, while lodging, hirelings, and healing have server-authoritative effects.
 
 **Trainer**: A Service or NPC that validates and grants allowed proficiencies, formulas, ranks, or features for time, currency, and requirements.
 
@@ -654,7 +658,7 @@
 
 **Dialogue Archetype**: A reusable, seed-selectable branching conversation template (`DialogueArchetype`) with NPC-role/theme/tier/faction compatibility and optional quest-template binding, whose nodes/choices reuse the standard dialogue graph schema with generation-time tokens (`{npc.*}`, `{settlement.*}`, `{faction.*}`, `{quest.*}`, `{site.*}`, etc., plus structured id/key fields in conditions/effects); instantiated by `PopulaceGenerator` into a standard `DialogueDefinition` (`civic-dialogue-{npcId}`) with runtime `{speaker.*}` and `{counter.*}` tokens preserved, and quest/site/target tokens in quest-offer archetypes resolved at talk time against the currently selected radiant quest offer.
 
-**Radiant Quest**: A deterministic instantiated procedural quest (`RadiantQuestInstance`, produced by `QuestRules`) bound to concrete world targets and a generated giver NPC from a `QuestTemplateDefinition`, with rolled objectives, resolved title/summary/offer/completion text, a pre-rolled reward bundle, and a lifecycle of `Available → Active → ReadyToTurnIn → Completed | Failed | Expired | Reassigned`; stored alongside authored graph quests in `SessionWorldRuntime` and exposed through the quest journal.
+**Radiant Quest**: A deterministic instantiated procedural quest (`RadiantQuestInstance`, produced by `QuestRules`) bound to concrete world targets and a generated giver NPC from a `QuestTemplateDefinition`, with rolled objectives, resolved title/summary/offer/completion text, a pre-rolled reward bundle, and a lifecycle of `Available → Active → ReadyToTurnIn → Completed | Failed | Expired | Reassigned`; stored alongside authored graph quests in `SessionWorldRuntime` and exposed through the quest journal. Timed active quests expose expiry/remaining time; terminal entries (including `Reassigned`, which means the time limit lapsed and the job returned to the pool for possible fresh posting after cooldown rather than an active handoff) expose cooldown timing, emit expiry/terminal log notices, and can be removed from the journal via `DismissQuestRequest`; active quests remain non-dismissible and non-trackable.
 
 **Bound Quest Target**: A concrete resolved target (`BoundQuestTarget`) for a quest template selector slot, carrying resolution kind (`Bound`, `GeneratedOnDemand`, `FallbackScene`, `Unresolvable`), concrete entity ids/labels/scene/region/faction metadata, and lazy quest-demand site fields for sites not yet realized on the overland map.
 

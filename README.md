@@ -110,6 +110,7 @@ Content packs under `Content/`:
 - **Campaigns** (`Content/Campaigns/<id>/`): scenes, world states, dialogues, quests, localizations, factions, jurisdictions, merchants, encounter tables, loot tables, NPC templates, name tables, name cultures, worldgen themes, quest templates, and faction/jurisdiction/economy/merchant/dialogue archetypes
 - **Mods** (`Content/Mods/`): optional mod packs layered on Base Rules and Campaigns
 - **Schemas** (`Content/Schemas/`): content schemas (Draft-07 / 2020-12) and `pack.schema.json`
+- **Compiled** (`Content/Compiled/`): generated `*.3drpgpack` archives; published `Engine.Server` artifacts ship only these compiled archives (no loose source packs). At runtime a fresh compiled archive is preferred over loose source for the same pack when present; compiled-only deployments work without loose JSON. If neither compiled nor loose content can be found, startup fails with an actionable content error.
 
 See [docs/modding-guide.md](docs/modding-guide.md) for the Modding & Content Authoring Guide (pack manifests, load order, schema/content-type reference, the validated example Mod, procedural generator packs, and world export).
 

@@ -2310,13 +2310,14 @@ Creates a .3drpgpack ZIP archive from a loose pack directory, optionally includi
 - `outputArchivePath` (`string`): Destination .3drpgpack file path.
 - `compiledDirectory` (`string?`): Optional directory containing compiled .msgpack outputs.
 
-#### `public static IReadOnlyList<PackDescriptor> DiscoverBuiltInPacks(string contentRoot)`
+#### `public static IReadOnlyList<PackDescriptor> DiscoverBuiltInPacks(string contentRoot, bool preferCompiledArchives)`
 
-Discovers built-in packs under a standard Content root (Base/, Campaigns/, Mods/).
+Discovers built-in packs under a standard Content root (Base/, Campaigns/, Mods/) or a compiled-only deployment (`Content/Compiled/*.3drpgpack`, or a directory containing only `*.3drpgpack` archives).
 
 **Parameters:**
 
-- `contentRoot` (`string`): Path to Content root.
+- `contentRoot` (`string`): Path to Content root (or a compiled-only Content/Compiled directory).
+- `preferCompiledArchives` (`bool`): When true, a fresh compiled archive under `Compiled/<packId>.3drpgpack` is preferred over its loose source directory, and compiled-only archives are discovered when loose source packs are absent. ContentPipeline passes false so it always validates and compiles the loose source packs.
 
 **Returns:** List of built-in pack descriptors.
 
