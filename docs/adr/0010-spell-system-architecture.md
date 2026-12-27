@@ -60,10 +60,10 @@ Content audit: 339 spells exist, but 174 have empty `effect.data` and only `Dama
 
 ### Neutral
 - Full details and rationale are on the `#9` resolution comment.
-- Explicitly unsupported spells can later gain deterministic primitives or a tabletop-adjudication mode via content/extensions.
+- Explicitly unsupported spells were originally left open to later deterministic primitives or a tabletop-adjudication mode via content/extensions; this is superseded by the #96 addendum below and ADR 0038 (the 33 GM-adjudicated spells remain permanently unsupported).
 
 
-## Addendum (#92 — Area/Multi-Target Combat Resolution & Readied Spells)
+## Addendum (#92 - Area/Multi-Target Combat Resolution & Readied Spells)
 
 - Combat `Area` and `MultipleCreatures` targeting are implemented per [ADR 0033](0033-combat-actions-reactions-opportunity-attacks.md): explicit target lists and `SpellTargeting.MaxTargets` (optional content cap), grid origin/direction placement with Chebyshev shapes, per-target saves/attacks/conditions/concentration, friendly fire for areas, and initiative-ordered resolution. `Location`/`Object` utility spells retain their existing combat behavior.
 - Readied spells must have an Action casting time; casting at Ready time consumes the slot/source and requires Concentration while held (dissipating on broken concentration); releasing on trigger uses the Reaction without re-spending resources.
@@ -80,3 +80,7 @@ Content audit: 339 spells exist, but 174 have empty `effect.data` and only `Dama
 - Cast options and effective spell lists now include derived effect grants: granted cantrips, always-prepared spells (including any-class Pact of the Tome rituals and Circle of the Land level-gated spells), granted spellbook spells (Evocation Savant), innate/at-will/free-cast sources, and per-spell free-cast uses with recharge metadata. `FreeCastUses` initializes and restores on matching Short/Long Rest.
 - `SpellRules.GetEffectiveCastingTime` honors option overrides (Pact of the Chain Find Familiar as a one-Action cast); `SpellRules.GetEffectiveSpellbook`, `GetEffectiveCantrips`, and `GetEffectiveAlwaysPrepared` provide canonical merged views to preparation and UI/protocol surfaces.
 - Material-cost detection keeps Subtle Spell from bypassing costed/consumed material components. Unknown spell effects remain forward-compatible; False Life now uses a structured `temp-hp` effect (maximized by Fiendish Vigor).
+
+## Addendum (#96 - GM-Adjudicated Spells Permanently Unsupported)
+
+The #96 disposition ([ADR 0038](0038-localization-and-srd-content-completeness-scope.md)) permanently rules out deterministic execution and any tabletop/host-adjudication mode for the 33 GM-adjudicated spells. They remain visible in spell lists/pickers as explicitly `Unsupported` entries with reasons and are rejected by `SpellRules`, rather than being removed or silently no-op'd.

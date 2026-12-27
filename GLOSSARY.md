@@ -302,7 +302,9 @@
 
 **Ritual**: A spell cast from its Ritual tag: takes 10 minutes longer, expends no spell slot, cannot be upcast, and requires the spell prepared (or in a Wizard's spellbook via Ritual Adept).
 
-**Unsupported Spell**: A spell whose resolution depends on GM adjudication (such as Wish, illusion believability, divination answers, or open-ended transformations); excluded from castable options and rejected by the engine with an explicit reason.
+**Localization**: A content-pack capability (`Localizations` category) mapping localization keys to locale-specific text templates, with schema/key-reference validation. For 1.0 the TUI/server UI strings remain hardcoded English and runtime table resolution/fallback/string extraction is deferred to the post-1.0 expansion watchlist (#96, ADR 0038); existing localization tables remain authorable and validated.
+
+**Unsupported Spell**: A spell whose resolution depends on GM adjudication (such as Wish, illusion believability, divination answers, or open-ended transformations); excluded from castable options and rejected by the engine with an explicit reason. The 33 GM-adjudicated spells in the base SRD content remain permanently unsupported and non-executable in the deterministic engine (#96, ADR 0038): they stay visible as `Unsupported` entries with reasons, no deterministic-primitive coverage pass is planned, and no host-adjudication/tabletop prompt mode will be added.
 
 **Creation Draft**: A player's in-progress creation state; it is not persisted and is lost on disconnect or server restart.
 
