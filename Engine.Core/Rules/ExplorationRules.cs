@@ -1275,6 +1275,11 @@ public static class ExplorationRules
             return new ExplorationResult(state, false, "Door is locked.");
         }
 
+        if (doorState.Open)
+        {
+            return new ExplorationResult(state, false, "The door is already open.");
+        }
+
         var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase)
         {
             [doorId] = doorState with { Open = true },
@@ -1297,12 +1302,78 @@ public static class ExplorationRules
             return new ExplorationResult(state, false, "Unknown door.");
         }
 
+        if (!doorState.Open)
+        {
+            return new ExplorationResult(state, false, "The door is already closed.");
+        }
+
         var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase)
         {
             [doorId] = doorState with { Open = false },
         };
         var exploration = state.Exploration with { Doors = doors };
         return new ExplorationResult(state with { Exploration = exploration }, true, null, new[] { new ExplorationEvent("door_closed", doorId) });
+    }
+
+    /// <summary>
+    /// Closes an open door after verifying discovery and that no party member or combatant occupies the doorway.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="doorId">Door id.</param>
+    /// <returns>Updated state and events, or a blocking reason.</returns>
+    public static ExplorationResult CloseDoor(GameState state, GameContent content, string doorId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene) ||
+            !state.Exploration.Doors.TryGetValue(doorId, out var doorState))
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        var sceneDoor = scene.Doors.FirstOrDefault(door => string.Equals(door.Id, doorId, StringComparison.OrdinalIgnoreCase));
+        if (sceneDoor is null)
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        if (sceneDoor.Secret && !doorState.Discovered)
+        {
+            return new ExplorationResult(state, false, "Secret door must be discovered before closing.");
+        }
+
+        if (!doorState.Open)
+        {
+            return new ExplorationResult(state, false, "The door is already closed.");
+        }
+
+        var doorPosition = new GridPosition(sceneDoor.X, sceneDoor.Y, sceneDoor.Z);
+        foreach (var occupant in state.Exploration.Positions)
+        {
+            if (occupant.Value != doorPosition)
+            {
+                continue;
+            }
+
+            var name = state.Characters.TryGetValue(occupant.Key, out var character) ? character.Name : "Someone";
+            return new ExplorationResult(state, false, $"{name} is standing in the doorway; move clear before closing the door.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            foreach (var combatant in state.ActiveCombat.Combatants.Values)
+            {
+                if (combatant.Position == doorPosition)
+                {
+                    return new ExplorationResult(state, false, $"{combatant.Name} is standing in the doorway; move clear before closing the door.");
+                }
+            }
+        }
+
+        return CloseDoor(state, sceneDoor.Id);
     }
 
     /// <summary>
@@ -1713,6 +1784,11 @@ public static class ExplorationRules
             {
                 CurrentHp = character.MaxHp,
                 Exhaustion = Math.Max(0, character.Exhaustion - 1),
+                ActiveEffects = character.ActiveEffects
+                    .Where(effect =>
+                        !string.Equals(effect.Id, "hydrated", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(effect.Id, "nourished", StringComparison.OrdinalIgnoreCase))
+                    .ToArray(),
                 Progression = character.Progression with { HitDiceSpent = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) },
             };
             updated = ProgressionRules.RestoreFeatureResources(updated, content, ProgressionRestKind.LongRest).Character;

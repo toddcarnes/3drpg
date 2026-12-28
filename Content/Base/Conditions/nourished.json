@@ -1,0 +1,6 @@
+{
+  "id": "nourished",
+  "name": "Well Fed",
+  "description": "You are well fed. This effect lasts 16 hours and is cleared by a Long Rest; eating a ration refreshes it and grants 2 Temporary HP.",
+  "mechanics": {}
+}

@@ -7426,7 +7426,7 @@ internal sealed class TuiApplication
             }
 
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(string.Join(" | ", statusParts))}[/]");
-            var detailLines = ItemDetailFormatter.BuildDetailLines(entry.Detail, entry.Quantity, entry.Charges, entry.Attuned, entry.IsCursed);
+            var detailLines = ItemDetailFormatter.BuildDetailLines(entry.Detail, entry.Quantity, entry.Charges, entry.Attuned, entry.IsCursed, entry.IsUsable);
             var comparisonLines = ItemDetailFormatter.BuildComparisonLines(detail, entry);
             WriteItemDetailPanels(entry.Description, detailLines, comparisonLines);
 
@@ -7687,7 +7687,7 @@ internal sealed class TuiApplication
                 targetId = enemies[targetIndex].Id;
             }
         }
-        else if (snapshot.ActiveParty.Length > 1)
+        else if (snapshot.ActiveParty.Length > 1 && !ItemUseText.IsConsumable(entry))
         {
             var partyLabels = snapshot.ActiveParty.Select(member => member.Name).ToArray();
             var partyDescriptions = snapshot.ActiveParty
@@ -8309,7 +8309,7 @@ internal sealed class TuiApplication
             }
 
             var distance = CombatTacticalPreview.ChebyshevTiles(actor.X, actor.Y, door.X, door.Y);
-            var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "closed";
+            var state = DoorInteractionExperience.FormatDoorState(door);
             if (door.Locked && !door.Unlocked)
             {
                 options.Add(($"door:{door.DoorId}", "pick", $"Door {door.DoorId} ({door.X},{door.Y}) — pick lock", $"Pick lock (Sleight of Hand) | distance {distance * 5} ft | {state}"));
@@ -10592,9 +10592,7 @@ internal sealed class TuiApplication
                 .Select(i => i.Charges > 0 ? $"{i.Name} ({i.Charges} chg)" : $"{i.Name} (x{i.Quantity})")
                 .ToArray();
             var descriptions = usable
-                .Select(i => string.IsNullOrWhiteSpace(i.Description)
-                    ? (i.TargetsEnemy ? "Offensive item targeting an enemy." : "Usable item.")
-                    : i.Description)
+                .Select(ItemUseText.BuildChoiceDescription)
                 .ToArray();
             ClearScreen();
             var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, descriptions, allowEscape: true);
@@ -10611,7 +10609,7 @@ internal sealed class TuiApplication
         {
             targetId = selectedEnemyId;
         }
-        else if (snapshot.ActiveParty.Length > 1)
+        else if (snapshot.ActiveParty.Length > 1 && !ItemUseText.IsConsumable(chosen))
         {
             ClearScreen();
             var partyLabels = snapshot.ActiveParty.Select(m => m.Name).ToArray();
@@ -13686,26 +13684,17 @@ internal sealed class TuiApplication
             door = adjacent[doorIndex];
         }
 
-        var actionChoices = door.Open
-            ? new[] { "Close door", "Cancel" }
-            : door.Locked && !door.Unlocked
-                ? new[] { "Pick lock (Thieves' Tools)", "Pry with Smith's Tools (DC 20)", "Bash door", "Cancel" }
-                : new[] { "Open door", "Cancel" };
-        var actionChoice = Choose("Door action", actionChoices);
-        if (actionChoice == "Cancel")
+        var action = DoorInteractionExperience.GetContextualAction(door);
+        if (action is null)
         {
-            return;
+            var actionChoice = Choose("Door action", DoorInteractionExperience.BuildLockedActionChoices());
+            action = DoorInteractionExperience.ResolveLockedActionChoice(actionChoice);
+            if (action is null)
+            {
+                return;
+            }
         }
 
-        var action = actionChoice switch
-        {
-            "Pick lock (Thieves' Tools)" => "pick",
-            "Pry with Smith's Tools (DC 20)" => "pry",
-            "Bash door" => "bash",
-            "Open door" => "open",
-            "Close door" => "close",
-            _ => actionChoice,
-        };
         var response = await this.client.SendAsync(new ExplorationDoorActionRequest
         {
             PlayerId = this.playerId.Value,
@@ -14614,7 +14603,7 @@ internal sealed class TuiApplication
                 .Where(door => !(door.Secret && !door.Discovered))
                 .Select(door =>
                 {
-                    var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
+                    var state = DoorInteractionExperience.FormatDoorState(door);
                     return $"  Door {door.DoorId} ({door.X},{door.Y},{door.Z}) - {state}";
                 })
                 .ToList();

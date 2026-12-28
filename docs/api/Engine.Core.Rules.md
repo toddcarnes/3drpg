@@ -2573,6 +2573,18 @@ Clears all open post-rest prepared-spell windows.
 
 **Returns:** Updated game state.
 
+#### `public static ExplorationResult CloseDoor(GameState state, GameContent content, string doorId)`
+
+Closes an open door after verifying discovery and that no party member or combatant occupies the doorway.
+
+**Parameters:**
+
+- `state` (`GameState`): Game state.
+- `content` (`GameContent`): Loaded content.
+- `doorId` (`string`): Door id.
+
+**Returns:** Updated state and events, or a blocking reason.
+
 #### `public static ExplorationResult CloseDoor(GameState state, string doorId)`
 
 Closes an open door in the current scene.

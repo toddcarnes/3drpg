@@ -1552,6 +1552,17 @@ public static partial class CombatRules
                 return Fail(state, rng, "The door is already closed.");
             }
 
+            if (operation == "close")
+            {
+                var doorPosition = new GridPosition(sceneDoor.X, sceneDoor.Y, sceneDoor.Z);
+                var occupant = state.Combatants.Values.FirstOrDefault(combatant =>
+                    !combatant.IsDead && combatant.Position == doorPosition);
+                if (occupant is not null)
+                {
+                    return Fail(state, rng, $"{occupant.Name} is standing in the doorway; move clear before closing the door.");
+                }
+            }
+
             state = ConsumeUtilizeAllowance(state, actor.Id, allowances, consumeAction, simpleObjectInteraction: true, out var allowed);
             if (!allowed)
             {

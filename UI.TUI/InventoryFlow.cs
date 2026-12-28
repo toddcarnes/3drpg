@@ -87,6 +87,137 @@ internal sealed record InventoryViewState(
 /// <param name="DisabledReason">Reason the action is unavailable.</param>
 internal sealed record InventoryActionOption(string Kind, string Label, bool Enabled, string? DisabledReason);
 
+/// <summary>Plain-text labels and effect descriptions for directly usable consumables.</summary>
+internal static class ItemUseText
+{
+    /// <summary>Gets whether the entry carries a consumable effect token or known consumable id.</summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <returns>True when the item is a modeled consumable.</returns>
+    public static bool IsConsumable(GameInventoryEntryMessage entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (string.Equals(entry.ItemId, "waterskin", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(entry.ItemId, "rations", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return entry.Detail?.Effects.Any(effect => effect.StartsWith("consumable:", StringComparison.OrdinalIgnoreCase)) == true;
+    }
+
+    /// <summary>Gets the action label for using an item.</summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <returns>Action label such as Drink Water or Eat Ration.</returns>
+    public static string GetUseActionLabel(GameInventoryEntryMessage entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (IsWater(entry))
+        {
+            return "Drink Water";
+        }
+
+        if (IsFood(entry))
+        {
+            return "Eat Ration";
+        }
+
+        return "Use Item";
+    }
+
+    /// <summary>Builds a single-line explanation of what using a consumable does.</summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <returns>Effect description, or null for non-consumables.</returns>
+    public static string? GetConsumableEffect(GameInventoryEntryMessage entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (IsWater(entry))
+        {
+            return "Consumes 1 waterskin, removes 1 Exhaustion level, and grants Hydrated for 8 hours.";
+        }
+
+        if (IsFood(entry))
+        {
+            return "Consumes 1 ration, grants 2 Temporary HP, and grants Well Fed for 16 hours.";
+        }
+
+        return null;
+    }
+
+    /// <summary>Builds the item detail usability line including disabled reasons.</summary>
+    /// <param name="detail">Server-derived item detail.</param>
+    /// <param name="isUsable">Whether the server marks the item usable.</param>
+    /// <param name="quantity">Current stack quantity.</param>
+    /// <returns>Usability line, or null when the item has no direct use flow.</returns>
+    public static string? BuildUseLine(GameItemDetailMessage? detail, bool isUsable, int quantity)
+    {
+        if (detail is null)
+        {
+            return null;
+        }
+
+        var entry = new GameInventoryEntryMessage
+        {
+            ItemId = string.Empty,
+            Detail = detail,
+            IsUsable = isUsable,
+            Quantity = quantity,
+        };
+        var consumable = IsConsumable(entry);
+        if (!isUsable)
+        {
+            return consumable
+                ? "Usable: no (item cannot be used directly right now)."
+                : null;
+        }
+
+        if (quantity <= 0)
+        {
+            return "Usable: no (out of stock).";
+        }
+
+        if (consumable)
+        {
+            return $"Usable: yes - {GetUseActionLabel(entry)}: {GetConsumableEffect(entry)}";
+        }
+
+        return "Usable: yes - Use Item.";
+    }
+
+    /// <summary>Formats a structured effect token for item detail display.</summary>
+    /// <param name="token">Effect token.</param>
+    /// <returns>Human-readable effect text.</returns>
+    public static string FormatEffectToken(string token)
+        => token.ToLowerInvariant() switch
+        {
+            "consumable:water" => "consumable (drink)",
+            "consumable:food" => "consumable (food)",
+            "hydration:8h" => "hydration: removes 1 Exhaustion level and grants Hydrated (8 hours)",
+            "nourishment:16h" => "nourishment: grants 2 Temporary HP and Well Fed (16 hours)",
+            _ => token,
+        };
+
+    /// <summary>Builds the use-item menu description including consumable effects.</summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <returns>Description text.</returns>
+    public static string BuildChoiceDescription(GameInventoryEntryMessage entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        var baseDescription = string.IsNullOrWhiteSpace(entry.Description)
+            ? (entry.TargetsEnemy ? "Offensive item targeting an enemy." : "Usable item.")
+            : entry.Description;
+        var effect = GetConsumableEffect(entry);
+        return effect is null ? baseDescription : $"{baseDescription}\n{GetUseActionLabel(entry)}: {effect}";
+    }
+
+    private static bool IsWater(GameInventoryEntryMessage entry)
+        => string.Equals(entry.ItemId, "waterskin", StringComparison.OrdinalIgnoreCase) ||
+           entry.Detail?.Effects.Any(effect => string.Equals(effect, "consumable:water", StringComparison.OrdinalIgnoreCase)) == true;
+
+    private static bool IsFood(GameInventoryEntryMessage entry)
+        => string.Equals(entry.ItemId, "rations", StringComparison.OrdinalIgnoreCase) ||
+           entry.Detail?.Effects.Any(effect => string.Equals(effect, "consumable:food", StringComparison.OrdinalIgnoreCase)) == true;
+}
+
 /// <summary>One candidate equipment slot for an item.</summary>
 /// <param name="Slot">Equipment slot int value.</param>
 /// <param name="SlotName">Display slot name.</param>
@@ -396,11 +527,17 @@ internal sealed class InventoryFlowController
 
         if (entry.IsUsable)
         {
-            var reason = entry.TargetsEnemy && !this.InCombat
-                ? "Offensive items can only be used in combat."
-                : null;
-            actions.Add(new InventoryActionOption("use", "Use Item", reason is null, reason));
+            var reason = entry.Quantity <= 0
+                ? "Out of stock."
+                : entry.TargetsEnemy && !this.InCombat
+                    ? "Offensive items can only be used in combat."
+                    : null;
+            actions.Add(new InventoryActionOption("use", ItemUseText.GetUseActionLabel(entry), reason is null, reason));
             actions.Add(new InventoryActionOption("assign-hotbar", "Assign to Hotbar…", true, null));
+        }
+        else if (ItemUseText.IsConsumable(entry))
+        {
+            actions.Add(new InventoryActionOption("use", ItemUseText.GetUseActionLabel(entry), false, "Item cannot be used directly right now."));
         }
 
         if (string.Equals(entry.Detail?.Type, "Tool", StringComparison.OrdinalIgnoreCase))
@@ -961,13 +1098,15 @@ internal static class ItemDetailFormatter
     /// <param name="charges">Current charges.</param>
     /// <param name="attuned">Whether the entry is attuned.</param>
     /// <param name="isCursed">Whether the entry is cursed.</param>
+    /// <param name="isUsable">Whether the server marks the item usable.</param>
     /// <returns>Plain-text detail lines.</returns>
     public static IReadOnlyList<string> BuildDetailLines(
         GameItemDetailMessage? detail,
         int quantity,
         int charges,
         bool attuned,
-        bool isCursed)
+        bool isCursed,
+        bool isUsable = false)
     {
         if (detail is null)
         {
@@ -1045,7 +1184,12 @@ internal static class ItemDetailFormatter
 
         if (detail.Effects.Length > 0)
         {
-            lines.Add($"Effects: {string.Join(", ", detail.Effects)}");
+            lines.Add($"Effects: {string.Join(", ", detail.Effects.Select(ItemUseText.FormatEffectToken))}");
+        }
+
+        if (ItemUseText.BuildUseLine(detail, isUsable, quantity) is { } useLine)
+        {
+            lines.Add(useLine);
         }
 
         if (detail.RequiresAttunement)

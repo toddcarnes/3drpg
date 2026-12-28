@@ -987,6 +987,55 @@ internal sealed record LocalSceneSliceView(
     public IReadOnlyDictionary<string, char> EnemyGlyphByKind { get; init; } = new Dictionary<string, char>(StringComparer.OrdinalIgnoreCase);
 }
 
+/// <summary>Contextual door interaction and state formatting helpers.</summary>
+internal static class DoorInteractionExperience
+{
+    /// <summary>Gets the direct contextual action for an unlocked or open door.</summary>
+    /// <param name="door">Door snapshot.</param>
+    /// <returns><c>open</c> or <c>close</c>, or null when a locked-door action menu is required.</returns>
+    public static string? GetContextualAction(GameDoorSnapshotMessage door)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        if (door.Open)
+        {
+            return "close";
+        }
+
+        return !door.Locked || door.Unlocked ? "open" : null;
+    }
+
+    /// <summary>Formats the door's current state label.</summary>
+    /// <param name="door">Door snapshot.</param>
+    /// <returns>State label such as open, closed, or locked (DC 12).</returns>
+    public static string FormatDoorState(GameDoorSnapshotMessage door)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        if (door.Open)
+        {
+            return "open";
+        }
+
+        return door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "closed";
+    }
+
+    /// <summary>Gets the explicit action choices for a locked door.</summary>
+    /// <returns>Menu labels ending with Cancel.</returns>
+    public static string[] BuildLockedActionChoices()
+        => new[] { "Pick lock (Thieves' Tools)", "Pry with Smith's Tools (DC 20)", "Bash door", "Cancel" };
+
+    /// <summary>Maps a locked-door menu label to its protocol action.</summary>
+    /// <param name="choice">Selected menu label.</param>
+    /// <returns>Protocol action, or null when cancelled/unknown.</returns>
+    public static string? ResolveLockedActionChoice(string choice)
+        => choice switch
+        {
+            "Pick lock (Thieves' Tools)" => "pick",
+            "Pry with Smith's Tools (DC 20)" => "pry",
+            "Bash door" => "bash",
+            _ => null,
+        };
+}
+
 /// <summary>Presentation helpers for active-slice local scenes and vertical traversal.</summary>
 internal static class LocalScenePresenter
 {

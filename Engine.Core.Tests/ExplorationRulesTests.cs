@@ -509,6 +509,113 @@ public sealed class ExplorationRulesTests
         Assert.Throws<InvalidOperationException>(() => ExplorationRules.ApplyHazard(fighter, content, "unknown-hazard", RngState.Create(1)));
     }
 
+    [Fact]
+    public async Task CloseDoor_ValidatesOpenStateOccupancyDiscoveryAndAllowsReopen()
+    {
+        var content = await this.LoadContentAsync();
+        var fighter = this.characterFixture.CreateLevelOne("fighter");
+        var state = CreateState(fighter);
+        var scene = content.Scenes["collapsed-watchtower"];
+        var door = scene.Doors.Single(candidate => candidate.Id == "entry-door");
+        var adjacent = new GridPosition(door.X - 1, door.Y, door.Z);
+        var entered = ExplorationRules.EnterScene(
+            state,
+            content,
+            scene.Id,
+            new Dictionary<Guid, GridPosition> { [fighter.Id] = adjacent });
+        Assert.True(entered.Success, entered.Error);
+
+        var closedBeforeOpen = ExplorationRules.CloseDoor(entered.State, content, door.Id);
+        Assert.False(closedBeforeOpen.Success);
+        Assert.Contains("already closed", closedBeforeOpen.Error, StringComparison.OrdinalIgnoreCase);
+
+        var unlocked = ExplorationRules.UnlockDoor(entered.State, content, door.Id);
+        Assert.True(unlocked.Success, unlocked.Error);
+        var opened = ExplorationRules.OpenDoor(unlocked.State, content, door.Id);
+        Assert.True(opened.Success, opened.Error);
+        var openedAgain = ExplorationRules.OpenDoor(opened.State, content, door.Id);
+        Assert.False(openedAgain.Success);
+        Assert.Contains("already open", openedAgain.Error, StringComparison.OrdinalIgnoreCase);
+
+        var onDoor = opened.State with
+        {
+            Exploration = opened.State.Exploration! with
+            {
+                Positions = new Dictionary<Guid, GridPosition>
+                {
+                    [fighter.Id] = new GridPosition(door.X, door.Y, door.Z),
+                },
+            },
+        };
+        var blocked = ExplorationRules.CloseDoor(onDoor, content, door.Id);
+        Assert.False(blocked.Success);
+        Assert.Contains("doorway", blocked.Error, StringComparison.OrdinalIgnoreCase);
+
+        var clear = opened.State with
+        {
+            Exploration = opened.State.Exploration! with
+            {
+                Positions = new Dictionary<Guid, GridPosition> { [fighter.Id] = adjacent },
+            },
+        };
+        var closed = ExplorationRules.CloseDoor(clear, content, door.Id);
+        Assert.True(closed.Success, closed.Error);
+        Assert.False(closed.State.Exploration!.Doors[door.Id].Open);
+        Assert.Contains(closed.Events!, ev => ev.Kind == "door_closed" && ev.SubjectId == door.Id);
+
+        var closedAgain = ExplorationRules.CloseDoor(closed.State, content, door.Id);
+        Assert.False(closedAgain.Success);
+        Assert.Contains("already closed", closedAgain.Error, StringComparison.OrdinalIgnoreCase);
+
+        var reopened = ExplorationRules.OpenDoor(closed.State, content, door.Id);
+        Assert.True(reopened.Success, reopened.Error);
+        Assert.True(reopened.State.Exploration!.Doors[door.Id].Open);
+    }
+
+    [Fact]
+    public async Task LongRest_ClearsHydratedAndNourishedSustenanceEffects()
+    {
+        var content = await this.LoadContentAsync();
+        var fighter = this.characterFixture.CreateLevelOne("fighter");
+        fighter = fighter with
+        {
+            CurrentHp = Math.Max(1, fighter.CurrentHp - 1),
+            ActiveEffects = new[]
+            {
+                new ActiveEffect
+                {
+                    Id = "hydrated",
+                    SourceId = "waterskin",
+                    ConditionId = "hydrated",
+                    Duration = new EffectDuration(Engine.Core.Domain.DurationType.Hours, 8, DurationBoundary.ExplorationClock),
+                },
+                new ActiveEffect
+                {
+                    Id = "nourished",
+                    SourceId = "rations",
+                    ConditionId = "nourished",
+                    Duration = new EffectDuration(Engine.Core.Domain.DurationType.Hours, 16, DurationBoundary.ExplorationClock),
+                },
+                new ActiveEffect
+                {
+                    Id = "other",
+                    SourceId = "test",
+                    ConditionId = "poisoned",
+                    Duration = new EffectDuration(Engine.Core.Domain.DurationType.Hours, 1, DurationBoundary.ExplorationClock),
+                },
+            },
+        };
+        var state = CreateState(fighter);
+        var started = ExplorationRules.StartRest(state, content, RestKind.LongRest);
+        Assert.True(started.Success, started.Error);
+        var advanced = ExplorationRules.AdvanceTime(started.State, ExplorationRules.LongRestSeconds);
+        var completed = ExplorationRules.CompleteRest(advanced, content);
+        Assert.True(completed.Success, completed.Error);
+        var updated = completed.State.Characters[fighter.Id];
+        Assert.DoesNotContain(updated.ActiveEffects, effect => effect.Id is "hydrated" or "nourished");
+        Assert.Contains(updated.ActiveEffects, effect => effect.Id == "other");
+    }
+
     [FsCheck.Xunit.Property(MaxTest = 100)]
     public bool TravelTime_IsMonotonicWithDistanceAndFasterPacesAreQuicker(int rawMiles)
     {

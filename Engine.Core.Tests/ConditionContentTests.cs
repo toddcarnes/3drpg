@@ -9,15 +9,17 @@ public sealed class ConditionContentTests
     private readonly TestContentFixture fixture = new();
 
     [Fact]
-    public async Task JsonContentLoader_LoadsFifteenConditionDefinitions()
+    public async Task JsonContentLoader_LoadsSeventeenConditionDefinitions()
     {
         var loader = new JsonContentLoader(this.fixture.ContentRoot);
 
         var content = await loader.LoadAsync();
 
-        Assert.Equal(15, content.Conditions.Count);
+        Assert.Equal(17, content.Conditions.Count);
         Assert.Contains("blinded", content.Conditions.Keys);
         Assert.Contains("exhaustion", content.Conditions.Keys);
+        Assert.Contains("hydrated", content.Conditions.Keys);
+        Assert.Contains("nourished", content.Conditions.Keys);
     }
 
     [Fact]
@@ -54,6 +56,6 @@ public sealed class ConditionContentTests
     public void ConditionSchema_IsPresent()
     {
         Assert.True(File.Exists(Path.Combine(this.fixture.ContentRoot, "Schemas", "condition.schema.json")));
-        Assert.Equal(15, this.fixture.CountContentFiles("Conditions"));
+        Assert.Equal(17, this.fixture.CountContentFiles("Conditions"));
     }
 }

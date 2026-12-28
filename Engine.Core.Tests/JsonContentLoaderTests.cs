@@ -22,7 +22,7 @@ public sealed class JsonContentLoaderTests
         Assert.Equal(330, content.Monsters.Count);
         Assert.Equal(4, content.Backgrounds.Count);
         Assert.Equal(17, content.Feats.Count);
-        Assert.Equal(15, content.Conditions.Count);
+        Assert.Equal(17, content.Conditions.Count);
     }
 
     [Fact]

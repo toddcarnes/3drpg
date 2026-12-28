@@ -480,8 +480,18 @@ public sealed class CombatActionsReactionsTests
                 ["test-door"] = new DoorRuntimeState("test-door", Open: true, Unlocked: true),
             },
         };
-        var utilizeClose = CombatRules.Apply(
+        var blockedClose = CombatRules.Apply(
             utilizeOpen.State,
+            new CombatAction(CombatActionKind.Utilize, fighter.Id, ActionName: "close", ObjectId: "door:test-door"),
+            context with { Exploration = openDoorExploration },
+            RngState.Create(1));
+        Assert.False(blockedClose.Success);
+        Assert.Contains("doorway", blockedClose.Error ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        var clearDoorwayState = utilizeOpen.State.WithCombatant(
+            utilizeOpen.State.Combatants[goblinId] with { Position = new GridPosition(2, 0) });
+        var utilizeClose = CombatRules.Apply(
+            clearDoorwayState,
             new CombatAction(CombatActionKind.Utilize, fighter.Id, ActionName: "close", ObjectId: "door:test-door"),
             context with { Exploration = openDoorExploration },
             RngState.Create(1));

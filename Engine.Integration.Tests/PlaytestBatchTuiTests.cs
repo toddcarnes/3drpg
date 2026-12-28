@@ -225,8 +225,138 @@ public sealed class PlaytestBatchTuiTests
         Assert.Contains(cooldownLines, line => line.Contains("Replacement", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void DoorInteractionExperience_ContextualETogglesUnlockedDoorsAndPreservesLockedActions()
+    {
+        var closedUnlocked = new GameDoorSnapshotMessage { DoorId = "door", Locked = false, Open = false };
+        var openUnlocked = new GameDoorSnapshotMessage { DoorId = "door", Locked = false, Unlocked = true, Open = true };
+        var locked = new GameDoorSnapshotMessage { DoorId = "locked", Locked = true, UnlockDC = 13 };
+
+        Assert.Equal("open", DoorInteractionExperience.GetContextualAction(closedUnlocked));
+        Assert.Equal("close", DoorInteractionExperience.GetContextualAction(openUnlocked));
+        Assert.Null(DoorInteractionExperience.GetContextualAction(locked));
+        Assert.Equal("closed", DoorInteractionExperience.FormatDoorState(closedUnlocked));
+        Assert.Equal("open", DoorInteractionExperience.FormatDoorState(openUnlocked));
+        Assert.Contains("DC 13", DoorInteractionExperience.FormatDoorState(locked), StringComparison.Ordinal);
+
+        var lockedChoices = DoorInteractionExperience.BuildLockedActionChoices();
+        Assert.Contains("Pick lock (Thieves' Tools)", lockedChoices);
+        Assert.Contains("Pry with Smith's Tools (DC 20)", lockedChoices);
+        Assert.Contains("Bash door", lockedChoices);
+        Assert.Equal("pick", DoorInteractionExperience.ResolveLockedActionChoice("Pick lock (Thieves' Tools)"));
+        Assert.Equal("pry", DoorInteractionExperience.ResolveLockedActionChoice("Pry with Smith's Tools (DC 20)"));
+        Assert.Equal("bash", DoorInteractionExperience.ResolveLockedActionChoice("Bash door"));
+        Assert.Null(DoorInteractionExperience.ResolveLockedActionChoice("Cancel"));
+    }
+
+    [Fact]
+    public async Task InventoryConsumables_ShowUsabilityEffectsAndOutOfStockReason()
+    {
+        static GameItemDetailMessage Detail(string effectToken, string durationToken) => new()
+        {
+            Type = "AdventuringGear",
+            Description = "Consumable.",
+            Effects = new[] { "utility", effectToken, durationToken },
+        };
+
+        var waterskin = new GameInventoryEntryMessage
+        {
+            EntryId = "waterskin#1",
+            ItemId = "waterskin",
+            Name = "Waterskin",
+            Quantity = 2,
+            Description = "A waterskin.",
+            IsUsable = true,
+            Detail = Detail("consumable:water", "hydration:8h"),
+        };
+        var rations = new GameInventoryEntryMessage
+        {
+            EntryId = "rations#1",
+            ItemId = "rations",
+            Name = "Rations",
+            Quantity = 2,
+            Description = "Travel rations.",
+            IsUsable = true,
+            Detail = Detail("consumable:food", "nourishment:16h"),
+        };
+        var emptyWaterskin = new GameInventoryEntryMessage
+        {
+            EntryId = "waterskin#2",
+            ItemId = "waterskin",
+            Name = "Waterskin",
+            Quantity = 0,
+            Description = "An empty waterskin.",
+            IsUsable = true,
+            Detail = Detail("consumable:water", "hydration:8h"),
+        };
+        var detail = new GameCharacterDetailResponse
+        {
+            CharacterId = Guid.NewGuid(),
+            Name = "Aria",
+            Inventory = new[] { waterskin, rations, emptyWaterskin },
+        };
+        var controller = new InventoryFlowController(Guid.NewGuid(), Guid.NewGuid(), new StubInventoryTransport(detail));
+        Assert.True(await controller.LoadAsync());
+
+        var waterActions = controller.GetItemActions(waterskin);
+        Assert.Contains(waterActions, action => action.Kind == "use" && action.Label == "Drink Water" && action.Enabled);
+        Assert.Contains(waterActions, action => action.Kind == "assign-hotbar" && action.Enabled);
+        var waterLines = ItemDetailFormatter.BuildDetailLines(waterskin.Detail, waterskin.Quantity, 0, false, false, waterskin.IsUsable);
+        Assert.Contains(waterLines, line => line.Contains("Usable: yes", StringComparison.Ordinal) && line.Contains("Exhaustion", StringComparison.Ordinal) && line.Contains("Hydrated", StringComparison.Ordinal));
+        Assert.Contains("Drink Water:", ItemUseText.BuildChoiceDescription(waterskin), StringComparison.Ordinal);
+
+        var rationActions = controller.GetItemActions(rations);
+        Assert.Contains(rationActions, action => action.Kind == "use" && action.Label == "Eat Ration" && action.Enabled);
+        var rationLines = ItemDetailFormatter.BuildDetailLines(rations.Detail, rations.Quantity, 0, false, false, rations.IsUsable);
+        Assert.Contains(rationLines, line => line.Contains("Usable: yes", StringComparison.Ordinal) && line.Contains("Temporary HP", StringComparison.Ordinal) && line.Contains("Well Fed", StringComparison.Ordinal));
+        Assert.Contains("Eat Ration:", ItemUseText.BuildChoiceDescription(rations), StringComparison.Ordinal);
+
+        var emptyActions = controller.GetItemActions(emptyWaterskin);
+        var emptyUse = Assert.Single(emptyActions, action => action.Kind == "use");
+        Assert.False(emptyUse.Enabled);
+        Assert.Contains("out of stock", emptyUse.DisabledReason ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        var emptyLines = ItemDetailFormatter.BuildDetailLines(emptyWaterskin.Detail, 0, 0, false, false, true);
+        Assert.Contains(emptyLines, line => line.Contains("out of stock", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static ConsoleKeyInfo Key(char keyChar, ConsoleKey key, bool shift = false)
         => new(keyChar, key, shift, alt: false, control: false);
+
+    private sealed class StubInventoryTransport : IInventoryTransport
+    {
+        private readonly GameCharacterDetailResponse detail;
+
+        public StubInventoryTransport(GameCharacterDetailResponse detail)
+        {
+            this.detail = detail;
+        }
+
+        public Task<object> GetDetailAsync(Guid playerId, Guid gameId) => Task.FromResult<object>(this.detail);
+
+        public Task<object> EquipAsync(EquipInventoryItemRequest request)
+            => Task.FromResult<object>(new GameInventoryActionResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> UnequipAsync(UnequipInventoryItemRequest request)
+            => Task.FromResult<object>(new GameInventoryActionResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> DropAsync(DropInventoryItemRequest request)
+            => Task.FromResult<object>(new GameCharacterManagementResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> AttuneAsync(AttuneInventoryItemRequest request)
+            => Task.FromResult<object>(new GameCharacterManagementResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> EndAttunementAsync(EndAttunementInventoryItemRequest request)
+            => Task.FromResult<object>(new GameCharacterManagementResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> InsertIntoContainerAsync(InsertIntoContainerRequest request)
+            => Task.FromResult<object>(new GameInventoryActionResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> ExtractFromContainerAsync(ExtractFromContainerRequest request)
+            => Task.FromResult<object>(new GameInventoryActionResponse { Success = false, Message = "unused", Detail = this.detail });
+
+        public Task<object> UseItemAsync(UseItemRequest request)
+            => Task.FromResult<object>(new GameActionResponse { Success = false, Message = "unused" });
+    }
 
     private sealed class FakeMerchantTransport : IMerchantTransport
     {

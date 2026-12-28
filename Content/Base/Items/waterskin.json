@@ -6,10 +6,12 @@
   "requiresAttunement": false,
   "id": "waterskin",
   "name": "Waterskin",
-  "description": "A Waterskin holds up to 4 pints. If you don’t drink sufficient water, you risk dehydration (see “Rules Glossary”).",
+  "description": "A Waterskin holds up to 4 pints. Drinking from it removes 1 Exhaustion level and leaves you Hydrated for 8 hours. If you don't drink sufficient water, you risk dehydration.",
   "mechanics": {
     "effects": [
-      "utility"
+      "utility",
+      "consumable:water",
+      "hydration:8h"
     ]
   }
 }

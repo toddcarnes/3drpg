@@ -3050,6 +3050,7 @@ public sealed class GameServerRuntime
             }
 
             session.SetState(unlocked.State);
+            session.RequestAutosave();
             return this.ActionResult(true, $"Picked the lock (Thieves' Tools {check.Total} vs DC {dc}).", this.BuildGameSnapshot(unlocked.State));
         }
 
@@ -3079,6 +3080,7 @@ public sealed class GameServerRuntime
             }
 
             session.SetState(opened.State);
+            session.RequestAutosave();
             return this.ActionResult(true, $"Bashed the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(opened.State));
         }
 
@@ -3114,6 +3116,7 @@ public sealed class GameServerRuntime
             }
 
             session.SetState(opened.State);
+            session.RequestAutosave();
             return this.ActionResult(true, $"Pried the door open with Smith's Tools (Strength {check.Total} vs DC 20).", this.BuildGameSnapshot(opened.State));
         }
 
@@ -3126,18 +3129,34 @@ public sealed class GameServerRuntime
             }
 
             session.SetState(opened.State);
+            session.RequestAutosave();
             return this.ActionResult(true, "Opened the door.", this.BuildGameSnapshot(opened.State));
         }
 
         if (action == "close")
         {
-            var closed = ExplorationRules.CloseDoor(state, sceneDoor.Id);
+            var world = this.GetWorldRuntime(state.GameId, sessionContent);
+            var blockingOccupant = FindSceneOccupantAt(
+                sessionContent,
+                world,
+                state,
+                new GridPosition(sceneDoor.X, sceneDoor.Y, sceneDoor.Z));
+            if (blockingOccupant is not null)
+            {
+                return this.ActionResult(
+                    false,
+                    $"{blockingOccupant} is standing in the doorway; move clear before closing the door.",
+                    this.BuildGameSnapshot(state));
+            }
+
+            var closed = ExplorationRules.CloseDoor(state, sessionContent, sceneDoor.Id);
             if (!closed.Success)
             {
                 return this.ActionResult(false, closed.Error ?? "Could not close door.", this.BuildGameSnapshot(state));
             }
 
             session.SetState(closed.State);
+            session.RequestAutosave();
             return this.ActionResult(true, "Closed the door.", this.BuildGameSnapshot(closed.State));
         }
 
@@ -4627,7 +4646,8 @@ public sealed class GameServerRuntime
         }
 
         if (item.Type is ItemType.Potion or ItemType.Food ||
-            id is "rations" or "ale-mug" or "bread-loaf")
+            id is "waterskin" or "rations" or "ale-mug" or "bread-loaf" ||
+            (item.Mechanics?.Effects?.Any(effect => effect.StartsWith("consumable:", StringComparison.OrdinalIgnoreCase)) == true))
         {
             return (true, false);
         }
@@ -8776,10 +8796,69 @@ public sealed class GameServerRuntime
 
             msg = $"{actor.Name} uses {item.Name} to stabilize {ally.Name}.";
         }
-        else if (item.Type == ItemType.Food || id is "rations" or "ale-mug" or "bread-loaf")
+        else if (id == "waterskin")
         {
             updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
-            msg = $"{actor.Name} consumes {item.Name}.";
+            var remaining = InventoryRules.CountItem(updatedInventory, this.Content.Items, item.Id);
+            var refreshedEffects = actor.ActiveEffects
+                .Where(effect => !string.Equals(effect.Id, "hydrated", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var hydrated = new ActiveEffect
+            {
+                Id = "hydrated",
+                SourceId = item.Id,
+                ConditionId = "hydrated",
+                Duration = new EffectDuration(Engine.Core.Domain.DurationType.Hours, 8, DurationBoundary.ExplorationClock),
+                Stacking = EffectStacking.NoStack,
+            };
+            var previousExhaustion = actor.Exhaustion;
+            var updatedExhaustion = Math.Max(0, actor.Exhaustion - 1);
+            var updatedActor = actor with
+            {
+                Inventory = updatedInventory,
+                Exhaustion = updatedExhaustion,
+                ActiveEffects = ActiveEffectRules.Apply(refreshedEffects, hydrated),
+            };
+            updatedCharacters[actorId] = updatedActor;
+            var exhaustionNote = updatedExhaustion < previousExhaustion
+                ? $"Exhaustion reduced from {previousExhaustion} to {updatedExhaustion}."
+                : "You were not Exhausted.";
+            msg = $"{actor.Name} drinks from {item.Name} (Hydrated for 8 hours; {exhaustionNote} {remaining} {item.Name} remaining).";
+        }
+        else if (id == "rations")
+        {
+            updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            var remaining = InventoryRules.CountItem(updatedInventory, this.Content.Items, item.Id);
+            var refreshedEffects = actor.ActiveEffects
+                .Where(effect => !string.Equals(effect.Id, "nourished", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var nourished = new ActiveEffect
+            {
+                Id = "nourished",
+                SourceId = item.Id,
+                ConditionId = "nourished",
+                Duration = new EffectDuration(Engine.Core.Domain.DurationType.Hours, 16, DurationBoundary.ExplorationClock),
+                Stacking = EffectStacking.NoStack,
+            };
+            var previousTempHp = actor.TemporaryHp;
+            var updatedTempHp = Math.Max(actor.TemporaryHp, 2);
+            var updatedActor = actor with
+            {
+                Inventory = updatedInventory,
+                TemporaryHp = updatedTempHp,
+                ActiveEffects = ActiveEffectRules.Apply(refreshedEffects, nourished),
+            };
+            updatedCharacters[actorId] = updatedActor;
+            var tempHpNote = updatedTempHp > previousTempHp
+                ? $"Temporary HP increased from {previousTempHp} to {updatedTempHp}."
+                : $"Temporary HP remains {updatedTempHp}.";
+            msg = $"{actor.Name} eats {item.Name} (Well Fed for 16 hours; {tempHpNote} {remaining} {item.Name} remaining).";
+        }
+        else if (item.Type == ItemType.Food || id is "ale-mug" or "bread-loaf")
+        {
+            updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            var remaining = InventoryRules.CountItem(updatedInventory, this.Content.Items, item.Id);
+            msg = $"{actor.Name} consumes {item.Name} ({remaining} {item.Name} remaining).";
         }
         else if (id is "acid" or "alchemists-fire" or "holy-water" or "oil")
         {
@@ -8898,7 +8977,14 @@ public sealed class GameServerRuntime
             var nextCombatants = new Dictionary<Guid, CombatantState>(updatedCombat.Combatants);
             if (nextCombatants.TryGetValue(actorId, out var actorCombatant))
             {
-                nextCombatants[actorId] = actorCombatant with { Character = updatedCharacters[actorId] };
+                var updatedActorCharacter = updatedCharacters[actorId];
+                nextCombatants[actorId] = actorCombatant with
+                {
+                    Character = updatedActorCharacter,
+                    ActiveEffects = updatedActorCharacter.ActiveEffects,
+                    TempHp = updatedActorCharacter.TemporaryHp,
+                    Exhaustion = updatedActorCharacter.Exhaustion,
+                };
             }
 
             updatedCombat = updatedCombat with

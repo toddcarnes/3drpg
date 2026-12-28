@@ -1,0 +1,6 @@
+{
+  "id": "hydrated",
+  "name": "Hydrated",
+  "description": "You are well hydrated. This effect lasts 8 hours and is cleared by a Long Rest; drinking from a waterskin refreshes it and removes 1 Exhaustion level.",
+  "mechanics": {}
+}

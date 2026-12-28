@@ -196,7 +196,8 @@ public sealed class PlaytestBatchServerTests : IDisposable
             ItemId = "rations",
         }));
         Assert.True(eat.Success, eat.Message);
-        Assert.Contains("consumes Rations", eat.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("eats Rations", eat.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Well Fed", eat.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(rationsBefore, InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "rations"));
 
         // Generic tool-use check consumes game time and reports tool proficiency state.
@@ -397,6 +398,199 @@ public sealed class PlaytestBatchServerTests : IDisposable
         }));
         Assert.Equal("quest_not_trackable", trackDismissed.Code);
         await started.Session.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task Consumables_WaterskinAndRationsApplyObservableEffectsAndStockFeedback()
+    {
+        var started = await this.StartFighterSessionAsync("ConsumablesHero");
+        var content = await this.runtime.ContentLoader.LoadAsync();
+        var session = started.Session;
+        UpdateCharacter(session, started.CharacterId, character =>
+        {
+            var inventory = InventoryState.Empty;
+            inventory = InventoryRules.AddItem(inventory, content.Items, "waterskin", 2).Inventory;
+            inventory = InventoryRules.AddItem(inventory, content.Items, "rations", 2).Inventory;
+            return character with { Inventory = inventory, Exhaustion = 1, TemporaryHp = 0 };
+        });
+
+        var beforeDetail = Assert.IsType<GameCharacterDetailResponse>(await this.runtime.HandleAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        var waterskin = beforeDetail.Inventory.Single(item => item.ItemId == "waterskin");
+        var rations = beforeDetail.Inventory.Single(item => item.ItemId == "rations");
+        Assert.True(waterskin.IsUsable);
+        Assert.Contains("consumable:water", waterskin.Detail!.Effects);
+        Assert.Contains("hydration:8h", waterskin.Detail.Effects);
+        Assert.True(rations.IsUsable);
+        Assert.Contains("consumable:food", rations.Detail!.Effects);
+        Assert.Contains("nourishment:16h", rations.Detail.Effects);
+
+        var waterskinsBefore = InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "waterskin");
+        var drink = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "waterskin",
+        }));
+        Assert.True(drink.Success, drink.Message);
+        Assert.Contains("drinks from Waterskin", drink.Message);
+        Assert.Contains("Hydrated", drink.Message);
+        Assert.Contains("Exhaustion reduced from 1 to 0", drink.Message);
+        Assert.Contains("remaining", drink.Message);
+        Assert.Contains(drink.Snapshot.RecentLog, line => line.Contains("drinks from Waterskin", StringComparison.Ordinal));
+        var afterDrink = session.State.Characters[started.CharacterId];
+        Assert.Equal(waterskinsBefore - 1, InventoryRules.CountItem(afterDrink.Inventory, content.Items, "waterskin"));
+        Assert.Equal(0, afterDrink.Exhaustion);
+        Assert.Contains(afterDrink.ActiveEffects, effect => effect.Id == "hydrated" && effect.ConditionId == "hydrated");
+
+        var drinkAgain = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "waterskin",
+        }));
+        Assert.True(drinkAgain.Success, drinkAgain.Message);
+        Assert.Equal(waterskinsBefore - 2, InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "waterskin"));
+        Assert.Single(session.State.Characters[started.CharacterId].ActiveEffects, effect => effect.Id == "hydrated");
+        var outOfWaterskin = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "waterskin",
+        }));
+        Assert.False(outOfWaterskin.Success);
+        Assert.Contains("does not have", outOfWaterskin.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Waterskin", outOfWaterskin.Message, StringComparison.OrdinalIgnoreCase);
+
+        var rationsBefore = InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "rations");
+        var eat = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "rations",
+        }));
+        Assert.True(eat.Success, eat.Message);
+        Assert.Contains("eats Rations", eat.Message);
+        Assert.Contains("Well Fed", eat.Message);
+        Assert.Contains("Temporary HP", eat.Message);
+        Assert.Contains(eat.Snapshot.RecentLog, line => line.Contains("eats Rations", StringComparison.Ordinal));
+        var afterEat = session.State.Characters[started.CharacterId];
+        Assert.Equal(rationsBefore - 1, InventoryRules.CountItem(afterEat.Inventory, content.Items, "rations"));
+        Assert.Equal(2, afterEat.TemporaryHp);
+        Assert.Contains(afterEat.ActiveEffects, effect => effect.Id == "nourished" && effect.ConditionId == "nourished");
+
+        var eatAgain = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "rations",
+        }));
+        Assert.True(eatAgain.Success, eatAgain.Message);
+        Assert.Equal(2, session.State.Characters[started.CharacterId].TemporaryHp);
+        Assert.Single(session.State.Characters[started.CharacterId].ActiveEffects, effect => effect.Id == "nourished");
+        var outOfRations = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "rations",
+        }));
+        Assert.False(outOfRations.Success);
+        Assert.Contains("does not have", outOfRations.Message, StringComparison.OrdinalIgnoreCase);
+
+        var afterDetail = Assert.IsType<GameCharacterDetailResponse>(await this.runtime.HandleAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(afterDetail.ActiveEffects, effect => effect.Name == "Hydrated" && effect.DurationText == "8 hours");
+        Assert.Contains(afterDetail.ActiveEffects, effect => effect.Name == "Well Fed" && effect.DurationText == "16 hours");
+        Assert.Equal(2, afterDetail.TemporaryHp);
+        Assert.Equal(0, afterDetail.Exhaustion);
+    }
+
+    [Fact]
+    public async Task DoorActions_ContextualOpenCloseBlockedReopenAndLogging()
+    {
+        var started = await this.StartFighterSessionAsync("DoorHero");
+        var content = await this.runtime.ContentLoader.LoadAsync();
+        var session = started.Session;
+        var scene = content.Scenes["watchtower-village"];
+        var door = scene.Doors.Single(candidate => candidate.Id == "watchpost-door");
+        GridPosition Adjacent() => new(door.X - 1, door.Y, door.Z);
+        void SetPosition(GridPosition position)
+        {
+            session.SetState(
+                session.State with
+                {
+                    Exploration = session.State.Exploration! with
+                    {
+                        Positions = new Dictionary<Guid, GridPosition> { [started.CharacterId] = position },
+                    },
+                },
+                markDirty: false);
+        }
+
+        SetPosition(Adjacent());
+        var alreadyClosed = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            DoorId = door.Id,
+            Action = "close",
+        }));
+        Assert.False(alreadyClosed.Success);
+        Assert.Contains("already closed", alreadyClosed.Message, StringComparison.OrdinalIgnoreCase);
+
+        var opened = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            DoorId = door.Id,
+            Action = "open",
+        }));
+        Assert.True(opened.Success, opened.Message);
+        Assert.Equal("Opened the door.", opened.Message);
+        Assert.Contains(opened.Snapshot.RecentLog, line => line.Contains("Opened the door.", StringComparison.Ordinal));
+        Assert.True(opened.Snapshot.Doors.Single(snapshotDoor => snapshotDoor.DoorId == door.Id).Open);
+
+        SetPosition(new GridPosition(door.X, door.Y, door.Z));
+        var blocked = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            DoorId = door.Id,
+            Action = "close",
+        }));
+        Assert.False(blocked.Success);
+        Assert.Contains("doorway", blocked.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(session.State.Exploration!.Doors[door.Id].Open);
+
+        SetPosition(Adjacent());
+        var closed = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            DoorId = door.Id,
+            Action = "close",
+        }));
+        Assert.True(closed.Success, closed.Message);
+        Assert.Equal("Closed the door.", closed.Message);
+        Assert.Contains(closed.Snapshot.RecentLog, line => line.Contains("Closed the door.", StringComparison.Ordinal));
+        Assert.False(closed.Snapshot.Doors.Single(snapshotDoor => snapshotDoor.DoorId == door.Id).Open);
+        Assert.False(session.State.Exploration!.Doors[door.Id].Open);
+
+        var reopened = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            DoorId = door.Id,
+            Action = "open",
+        }));
+        Assert.True(reopened.Success, reopened.Message);
+        Assert.True(reopened.Snapshot.Doors.Single(snapshotDoor => snapshotDoor.DoorId == door.Id).Open);
     }
 
     private async Task<StartedFighterSession> StartFighterSessionAsync(string username)
