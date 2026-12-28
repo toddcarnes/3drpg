@@ -1392,20 +1392,6 @@ internal sealed class TuiApplication
                     return backRequest;
                 }
 
-                if (preparedLimit > 0)
-                {
-                    ClearScreen();
-                    this.RenderCreationStep(step);
-                }
-
-                var chosenPrepared = preparedLimit > 0
-                    ? this.PromptMultiOptions(levelOne, $"Level-1 Prepared Spells (up to {preparedLimit})", $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit, allowEscape: true)
-                    : Array.Empty<string>();
-                if (chosenPrepared is null)
-                {
-                    return backRequest;
-                }
-
                 IReadOnlyList<string>? spellbook = null;
                 if (spellbookMinimum > 0)
                 {
@@ -1414,7 +1400,7 @@ internal sealed class TuiApplication
                     spellbook = this.PromptMultiOptions(
                         levelOne,
                         $"Spellbook (at least {spellbookMinimum} level-1 spells)",
-                        $"Choose at least {spellbookMinimum} level-1 spells for your spellbook.",
+                        $"Choose at least {spellbookMinimum} level-1 spells for your spellbook. You can only prepare spells that are in your spellbook.",
                         Math.Min(spellbookMinimum, levelOne.Length),
                         spellbookMinimum,
                         levelOne.Length,
@@ -1423,6 +1409,30 @@ internal sealed class TuiApplication
                     {
                         return backRequest;
                     }
+                }
+
+                var preparedOptions = CreationSpellSelection.GetPreparedOptions(levelOne, spellbook);
+                if (preparedLimit > 0)
+                {
+                    ClearScreen();
+                    this.RenderCreationStep(step);
+                }
+
+                var chosenPrepared = preparedLimit > 0
+                    ? this.PromptMultiOptions(
+                        preparedOptions,
+                        $"Level-1 Prepared Spells (up to {preparedLimit})",
+                        spellbook is null
+                            ? $"Choose up to {preparedLimit} level-1 spells."
+                            : $"Choose up to {preparedLimit} level-1 spells from your spellbook.",
+                        Math.Min(preparedLimit, preparedOptions.Count),
+                        0,
+                        preparedLimit,
+                        allowEscape: true)
+                    : Array.Empty<string>();
+                if (chosenPrepared is null)
+                {
+                    return backRequest;
                 }
 
                 return new CreationChoiceRequest

@@ -388,7 +388,7 @@ public static class CharacterCreationRules
             {
                 CreationChoiceKind.SetName => ApplyName(state, choice, rng),
                 CreationChoiceKind.SetAlignment => ApplyAlignment(state, choice, rng),
-                CreationChoiceKind.NavigateBack => NavigateBack(state, rng),
+                CreationChoiceKind.NavigateBack => NavigateBack(state, content, rng),
                 CreationChoiceKind.NavigateToStep => NavigateTo(state, choice, rng),
                 CreationChoiceKind.SelectClass => ApplyClass(state, choice, content, rng),
                 CreationChoiceKind.SelectSkills => ApplySkills(state, choice, content, rng),
@@ -1039,15 +1039,34 @@ public static class CharacterCreationRules
         return Enum.TryParse(normalized, ignoreCase: true, out alignment) && Enum.IsDefined(alignment);
     }
 
-    private static CreationResult NavigateBack(CreationState state, RngState rng)
+    private static CreationResult NavigateBack(CreationState state, GameContent content, RngState rng)
     {
         var index = Array.IndexOf(StepOrder, state.CurrentStep);
-        if (index <= 0)
+        var target = index - 1;
+        while (target >= 0 && !IsStepAvailableForBackNavigation(state, content, StepOrder[target]))
+        {
+            target--;
+        }
+
+        if (target < 0)
         {
             return Fail(state, rng, "invalid_step", "Already at the first creation step.");
         }
 
-        return new CreationResult(true, state with { CurrentStep = StepOrder[index - 1] }, null, rng);
+        return new CreationResult(true, state with { CurrentStep = StepOrder[target] }, null, rng);
+    }
+
+    private static bool IsStepAvailableForBackNavigation(CreationState state, GameContent content, CreationStep step)
+    {
+        return step switch
+        {
+            CreationStep.FeaturesAndLanguages => GetPendingFeatureChoices(state, content)
+                .Any(choice => !IsPendingFeatureChoiceResolved(state, choice)),
+            CreationStep.Spells => !string.IsNullOrWhiteSpace(state.ClassId) &&
+                content.Classes.TryGetValue(state.ClassId, out var classDefinition) &&
+                classDefinition.Spellcasting is not null,
+            _ => true,
+        };
     }
 
     private static CreationResult NavigateTo(CreationState state, CreationChoice choice, RngState rng)

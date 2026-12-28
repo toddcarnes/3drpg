@@ -279,6 +279,24 @@ public sealed class CharacterCreationTests
     }
 
     [Fact]
+    public async Task NavigateBack_SkipsResolvedFeatureChoicesAndUnavailableSpellStep()
+    {
+        var content = await this.LoadContentAsync();
+
+        var wizard = CreateWizardDraft(content, Guid.NewGuid());
+        Assert.Equal(CreationStep.Spells, wizard.CurrentStep);
+        var wizardBack = AssertSuccess(Apply(wizard, new CreationChoice(CreationChoiceKind.NavigateBack), content)).State;
+        Assert.Equal(CreationStep.Equipment, wizardBack.CurrentStep);
+
+        var fighter = CreateFighterDraft(content, Guid.NewGuid());
+        Assert.Equal(CreationStep.Review, fighter.CurrentStep);
+        fighter = AssertSuccess(Apply(fighter, new CreationChoice(CreationChoiceKind.NavigateBack), content)).State;
+        Assert.Equal(CreationStep.Details, fighter.CurrentStep);
+        fighter = AssertSuccess(Apply(fighter, new CreationChoice(CreationChoiceKind.NavigateBack), content)).State;
+        Assert.Equal(CreationStep.Equipment, fighter.CurrentStep);
+    }
+
+    [Fact]
     public async Task AbilityScoreMethods_ValidateStandardArrayPointBuyAndRolledScores()
     {
         var content = await this.LoadContentAsync();
