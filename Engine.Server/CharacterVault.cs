@@ -45,6 +45,7 @@ public enum VaultErrorCode
 /// <param name="OriginVaultCharacterId">Original vault character id when this row was created as a divergence branch or explicit copy.</param>
 /// <param name="IsBranch">Whether this row was created as a divergence branch/copy.</param>
 /// <param name="IsCopy">Whether this row was created as an explicit independent copy of another vault row.</param>
+/// <param name="IsOriginal">Whether this row is positively recorded as an original/master vault character.</param>
 public sealed record VaultCharacterProvenance(
     string? CampaignId = null,
     string? CampaignName = null,
@@ -53,7 +54,8 @@ public sealed record VaultCharacterProvenance(
     string? SourceSaveName = null,
     Guid? OriginVaultCharacterId = null,
     bool IsBranch = false,
-    bool IsCopy = false);
+    bool IsCopy = false,
+    bool IsOriginal = false);
 
 /// <summary>Queryable vault character metadata.</summary>
 /// <param name="VaultCharacterId">Vault character id.</param>
@@ -144,6 +146,7 @@ public sealed class CharacterVault
         VaultCharacterProvenance? provenance = null)
     {
         ArgumentNullException.ThrowIfNull(character);
+        provenance ??= new VaultCharacterProvenance(IsOriginal: true);
         var vaultId = character.Id == Guid.Empty ? Guid.NewGuid() : character.Id;
         var stored = character with
         {
@@ -331,12 +334,67 @@ public sealed class CharacterVault
                     Provenance: ParseProvenance(reader.IsDBNull(9) ? null : reader.GetString(9))));
             }
 
-            return summaries;
+            return await this.BackfillLegacyRolesAsync(connection, summaries, cancellationToken);
         }
         finally
         {
             this.gate.Release();
         }
+    }
+
+    private static bool HasExplicitRole(VaultCharacterProvenance? provenance)
+        => provenance is not null && (provenance.IsOriginal || provenance.IsBranch || provenance.IsCopy);
+
+    private async Task<IReadOnlyList<VaultCharacterSummary>> BackfillLegacyRolesAsync(
+        SqliteConnection connection,
+        List<VaultCharacterSummary> summaries,
+        CancellationToken cancellationToken)
+    {
+        var groups = summaries
+            .GroupBy(summary => (
+                summary.OwnerPlayerId,
+                Name: summary.Name.ToLowerInvariant(),
+                ClassId: summary.ClassId.ToLowerInvariant(),
+                SpeciesId: summary.SpeciesId.ToLowerInvariant()))
+            .ToArray();
+        var updatedById = new Dictionary<Guid, VaultCharacterSummary>();
+        foreach (var group in groups)
+        {
+            var rows = group.ToArray();
+            if (rows.Any(row => row.Provenance?.IsOriginal == true))
+            {
+                continue;
+            }
+
+            var candidate = rows
+                .Where(row => !HasExplicitRole(row.Provenance))
+                .OrderBy(row => row.CreatedAtUtc)
+                .ThenBy(row => row.UpdatedAtUtc)
+                .ThenBy(row => row.VaultCharacterId)
+                .FirstOrDefault();
+            if (candidate is null)
+            {
+                continue;
+            }
+
+            var promoted = MergeProvenance(candidate.Provenance, new VaultCharacterProvenance(IsOriginal: true));
+            await using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE vault_characters SET provenance_json = $prov WHERE character_id = $id AND owner_player_id = $owner";
+            update.Parameters.AddWithValue("$prov", SerializeProvenance(promoted));
+            update.Parameters.AddWithValue("$id", candidate.VaultCharacterId.ToString());
+            update.Parameters.AddWithValue("$owner", candidate.OwnerPlayerId.ToString());
+            await update.ExecuteNonQueryAsync(cancellationToken);
+            updatedById[candidate.VaultCharacterId] = candidate with { Provenance = promoted };
+        }
+
+        if (updatedById.Count == 0)
+        {
+            return summaries;
+        }
+
+        return summaries
+            .Select(summary => updatedById.TryGetValue(summary.VaultCharacterId, out var updated) ? updated : summary)
+            .ToArray();
     }
 
     /// <summary>
@@ -452,7 +510,8 @@ public sealed class CharacterVault
         };
         var provenance = new VaultCharacterProvenance(
             OriginVaultCharacterId: sourceVaultCharacterId,
-            IsCopy: true);
+            IsCopy: true,
+            IsOriginal: false);
         return await this.CreateAsync(ownerPlayerId, copied, cancellationToken, provenance);
     }
 
@@ -598,6 +657,8 @@ public sealed class CharacterVault
             var branchProvenance = (provenance ?? new VaultCharacterProvenance()) with
             {
                 IsBranch = true,
+                IsCopy = false,
+                IsOriginal = false,
                 OriginVaultCharacterId = vaultCharacterId,
             };
             var branchPayload = SaveCodec.SerializeCharacter(branchCharacter, this.contentFingerprint);
@@ -716,6 +777,7 @@ public sealed class CharacterVault
             OriginVaultCharacterId = baseline.OriginVaultCharacterId ?? incoming.OriginVaultCharacterId,
             IsBranch = baseline.IsBranch || incoming.IsBranch,
             IsCopy = baseline.IsCopy || incoming.IsCopy,
+            IsOriginal = baseline.IsOriginal || (incoming.IsOriginal && !baseline.IsBranch && !baseline.IsCopy),
         };
     }
 

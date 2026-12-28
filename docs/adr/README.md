@@ -56,3 +56,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0050](0050-playtest-consumables-sustenance-and-door-closure.md) | Playtest Consumable Sustenance and Door Closure Contracts |
 | [0051](0051-vault-sync-ordering-provenance-and-orphan-cleanup.md) | Character Vault Sync Ordering, Branch Provenance, and Orphan Cleanup |
 | [0052](0052-vault-originals-copies-safe-deletion-and-recovery.md) | Vault Originals, Explicit Copies, Safe Deletion/Unlink, and Recovery |
+| [0053](0053-vault-legacy-role-backfill.md) | Vault Legacy Role Backfill and Explicit Original Marker |

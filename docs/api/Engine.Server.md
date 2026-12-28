@@ -3715,7 +3715,7 @@ Optional provenance metadata describing where a vault character copy came from.
 
 ### Constructors
 
-#### `public VaultCharacterProvenance(string? CampaignId, string? CampaignName, string? WorldName, string? SourceSaveId, string? SourceSaveName, Guid? OriginVaultCharacterId, bool IsBranch, bool IsCopy)`
+#### `public VaultCharacterProvenance(string? CampaignId, string? CampaignName, string? WorldName, string? SourceSaveId, string? SourceSaveName, Guid? OriginVaultCharacterId, bool IsBranch, bool IsCopy, bool IsOriginal)`
 
 Optional provenance metadata describing where a vault character copy came from.
 
@@ -3729,6 +3729,7 @@ Optional provenance metadata describing where a vault character copy came from.
 - `OriginVaultCharacterId` (`Guid?`): Original vault character id when this row was created as a divergence branch or explicit copy.
 - `IsBranch` (`bool`): Whether this row was created as a divergence branch/copy.
 - `IsCopy` (`bool`): Whether this row was created as an explicit independent copy of another vault row.
+- `IsOriginal` (`bool`): Whether this row is positively recorded as an original/master vault character.
 
 ### Properties
 
@@ -3747,6 +3748,10 @@ Whether this row was created as a divergence branch/copy.
 #### `public bool IsCopy { get; init; }`
 
 Whether this row was created as an explicit independent copy of another vault row.
+
+#### `public bool IsOriginal { get; init; }`
+
+Whether this row is positively recorded as an original/master vault character.
 
 #### `public Guid? OriginVaultCharacterId { get; init; }`
 

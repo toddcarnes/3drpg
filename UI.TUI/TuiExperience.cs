@@ -403,13 +403,18 @@ internal static class VaultPresentationExperience
             return "Copy";
         }
 
-        return character.IsLinked ? "Original (Linked)" : "Original";
+        if (character.IsOriginal)
+        {
+            return character.IsLinked ? "Original (Linked)" : "Original";
+        }
+
+        return character.IsLinked ? "Legacy (Linked)" : "Legacy";
     }
 
     /// <summary>Builds the plain-language legend explaining Vault roles and linkage.</summary>
     /// <returns>Legend line.</returns>
     public static string BuildVaultLegend()
-        => "Roles: Original = master vault character; Copy = independent copy made from a vault row; Branch = automatic divergence copy; Orphaned = copy/branch whose campaign save is gone. Status shows whether the row is linked to a campaign save. Sorted by most recently updated; Version is per row.";
+        => "Roles: Original = master vault character; Copy = independent copy made from a vault row; Branch = automatic divergence copy; Legacy = pre-provenance row with unknown role; Orphaned = copy/branch whose campaign save is gone. Status shows whether the row is linked to a campaign save. Sorted by most recently updated; Version is per row.";
 
     /// <summary>Gets the staging choice label for playing as the existing Vault row.</summary>
     public const string PlayAsVaultCharacter = "Play as Vault Character";

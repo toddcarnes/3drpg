@@ -7071,7 +7071,7 @@ public sealed class GameServerRuntime
             IsOrphaned = (isBranch || isCopy) && !isLinked && !string.IsNullOrWhiteSpace(provenance?.SourceSaveId),
             IsLinked = isLinked,
             IsCopy = isCopy,
-            IsOriginal = !isBranch && !isCopy,
+            IsOriginal = provenance?.IsOriginal == true,
             LinkedSaveNames = orderedSaves
                 .Select(save => string.IsNullOrWhiteSpace(save.DisplayName) ? save.SaveId : save.DisplayName)
                 .Distinct(StringComparer.Ordinal)
@@ -7276,7 +7276,8 @@ public sealed class GameServerRuntime
             CampaignName: campaignName,
             WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName,
             SourceSaveId: sourceKind == "save" ? sourceSave!.SaveId : null,
-            SourceSaveName: sourceKind == "save" ? sourceLabel : null);
+            SourceSaveName: sourceKind == "save" ? sourceLabel : null,
+            IsOriginal: true);
         var recoveredCharacter = character with
         {
             Id = Guid.NewGuid(),

@@ -393,6 +393,30 @@ public sealed class PlaytestBatchTuiTests
         Assert.Equal("Orphaned", VaultPresentationExperience.FormatStatus(branch));
         Assert.Equal("Original", VaultPresentationExperience.FormatStatus(standalone));
         Assert.Equal("Copy", VaultPresentationExperience.FormatStatus(copy));
+        var legacy = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 1,
+            CurrentVersion = 4,
+            UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-4).Ticks,
+        };
+        var legacyLinked = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 1,
+            CurrentVersion = 9,
+            UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-4).Ticks,
+            IsLinked = true,
+        };
+        Assert.Equal("Legacy", VaultPresentationExperience.FormatStatus(legacy));
+        Assert.Equal("Legacy (Linked)", VaultPresentationExperience.FormatStatus(legacyLinked));
+        Assert.Contains("Legacy", VaultPresentationExperience.BuildVaultLegend(), StringComparison.Ordinal);
         var expectedUpdated = new DateTime(updatedTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal(expectedUpdated, VaultPresentationExperience.FormatUpdated(original));
         var label = VaultPresentationExperience.BuildPromptLabel(branch);

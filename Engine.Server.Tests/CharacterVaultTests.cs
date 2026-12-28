@@ -5,6 +5,7 @@ using Engine.Core.Content;
 using Engine.Core.Domain;
 using Engine.Core.Rules;
 using Engine.Server;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 public sealed class CharacterVaultTests : IDisposable
@@ -182,6 +183,49 @@ public sealed class CharacterVaultTests : IDisposable
         Assert.Equal(original.Id, synced.Summary.Provenance.OriginVaultCharacterId);
         Assert.Equal(11, (await this.vault.GetAsync(owner, original.Id)).Character!.CurrentHp);
         Assert.Equal(4, (await this.vault.GetAsync(owner, copyId)).Character!.CurrentHp);
+    }
+
+    [Fact]
+    public async Task LegacyRowsWithoutProvenance_BackfillEarliestOriginalAndLeaveOthersLegacy()
+    {
+        var owner = Guid.NewGuid();
+        var first = CreateCharacter(owner);
+        var second = CreateCharacter(owner);
+        var third = CreateCharacter(owner);
+        Assert.True((await this.vault.CreateAsync(owner, first)).Success);
+        Assert.True((await this.vault.CreateAsync(owner, second)).Success);
+        Assert.True((await this.vault.CreateAsync(owner, third)).Success);
+
+        // Simulate pre-provenance rows: all provenance_json = '{}' with distinct creation times.
+        await using (var connection = new SqliteConnection($"Data Source={this.vault.DatabasePath};Mode=ReadWrite"))
+        {
+            await connection.OpenAsync();
+            await using var update = connection.CreateCommand();
+            update.CommandText = @"
+                UPDATE vault_characters SET provenance_json = '{}';
+                UPDATE vault_characters SET created_at = $first WHERE character_id = $firstId;
+                UPDATE vault_characters SET created_at = $second WHERE character_id = $secondId;
+                UPDATE vault_characters SET created_at = $third WHERE character_id = $thirdId;";
+            var now = DateTime.UtcNow.Ticks;
+            update.Parameters.AddWithValue("$first", now - 3000);
+            update.Parameters.AddWithValue("$second", now - 2000);
+            update.Parameters.AddWithValue("$third", now - 1000);
+            update.Parameters.AddWithValue("$firstId", first.Id.ToString());
+            update.Parameters.AddWithValue("$secondId", second.Id.ToString());
+            update.Parameters.AddWithValue("$thirdId", third.Id.ToString());
+            await update.ExecuteNonQueryAsync();
+        }
+
+        var listed = await this.vault.ListAsync(owner);
+        Assert.Equal(3, listed.Count);
+        Assert.True(Assert.Single(listed, row => row.VaultCharacterId == first.Id).Provenance?.IsOriginal == true);
+        Assert.Null(Assert.Single(listed, row => row.VaultCharacterId == second.Id).Provenance);
+        Assert.Null(Assert.Single(listed, row => row.VaultCharacterId == third.Id).Provenance);
+
+        // Repeated listing is idempotent and does not promote extra rows.
+        var listedAgain = await this.vault.ListAsync(owner);
+        Assert.Single(listedAgain, row => row.Provenance?.IsOriginal == true);
+        Assert.Equal(2, listedAgain.Count(row => row.Provenance?.IsOriginal != true));
     }
 
     [Fact]
