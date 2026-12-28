@@ -30,7 +30,7 @@ internal sealed class ClientSettings
     public string? PacksDirectory { get; set; }
 
     /// <summary>Gets or sets the persisted map renderer selection.</summary>
-    public MapRenderMode MapRenderMode { get; set; } = MapRenderMode.DawnLikeNative16;
+    public MapRenderMode MapRenderMode { get; set; } = MapRenderMode.ClassicAscii;
 
     /// <summary>Gets or sets a value indicating whether high-contrast display mode is enabled.</summary>
     public bool HighContrast { get; set; }
@@ -75,7 +75,7 @@ internal sealed class ClientSettings
             DataDirectory = string.IsNullOrWhiteSpace(this.DataDirectory) ? null : this.DataDirectory,
             SavesDirectory = string.IsNullOrWhiteSpace(this.SavesDirectory) ? null : this.SavesDirectory,
             PacksDirectory = string.IsNullOrWhiteSpace(this.PacksDirectory) ? null : this.PacksDirectory,
-            MapRenderMode = Enum.IsDefined(this.MapRenderMode) ? this.MapRenderMode : MapRenderMode.DawnLikeNative16,
+            MapRenderMode = Enum.IsDefined(this.MapRenderMode) ? this.MapRenderMode : MapRenderMode.ClassicAscii,
             HighContrast = this.HighContrast,
             ColorBlindSafe = this.ColorBlindSafe,
             CompactLayout = this.CompactLayout,

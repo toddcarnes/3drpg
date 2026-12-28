@@ -39,7 +39,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         var store = new ClientSettingsStore(settingsPath);
         var defaults = store.Load();
         Assert.Equal(ClientSettings.CurrentVersion, defaults.Version);
-        Assert.Equal(MapRenderMode.DawnLikeNative16, defaults.MapRenderMode);
+        Assert.Equal(MapRenderMode.ClassicAscii, defaults.MapRenderMode);
         Assert.False(defaults.HighContrast);
         Assert.False(defaults.ColorBlindSafe);
         Assert.False(defaults.CompactLayout);
@@ -55,7 +55,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             DataDirectory = Path.Combine(this.tempDirectory, "data"),
             SavesDirectory = Path.Combine(this.tempDirectory, "saves"),
             PacksDirectory = Path.Combine(this.tempDirectory, "packs"),
-            MapRenderMode = MapRenderMode.ClassicAscii,
+            MapRenderMode = MapRenderMode.KenneyMicroNative8,
             HighContrast = true,
             ColorBlindSafe = true,
             CompactLayout = true,
@@ -99,7 +99,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal(customized.DataDirectory, reloaded.DataDirectory);
         Assert.Equal(customized.SavesDirectory, reloaded.SavesDirectory);
         Assert.Equal(customized.PacksDirectory, reloaded.PacksDirectory);
-        Assert.Equal(MapRenderMode.ClassicAscii, reloaded.MapRenderMode);
+        Assert.Equal(MapRenderMode.KenneyMicroNative8, reloaded.MapRenderMode);
         Assert.True(reloaded.HighContrast);
         Assert.True(reloaded.ColorBlindSafe);
         Assert.True(reloaded.CompactLayout);
@@ -117,12 +117,12 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         File.WriteAllText(settingsPath, "{ not valid json");
         var corrupt = store.Load();
         Assert.Equal(ClientSettings.CurrentVersion, corrupt.Version);
-        Assert.Equal(MapRenderMode.DawnLikeNative16, corrupt.MapRenderMode);
+        Assert.Equal(MapRenderMode.ClassicAscii, corrupt.MapRenderMode);
         Assert.False(corrupt.HighContrast);
 
         File.WriteAllText(settingsPath, "{\"Version\":1,\"MapRenderMode\":\"NotARenderer\"}");
         var invalidEnum = store.Load();
-        Assert.Equal(MapRenderMode.DawnLikeNative16, invalidEnum.MapRenderMode);
+        Assert.Equal(MapRenderMode.ClassicAscii, invalidEnum.MapRenderMode);
     }
 
     [Fact]

@@ -42,18 +42,18 @@ public sealed class PlaytestBatchTuiTests
     }
 
     [Fact]
-    public void DawnLikeTileRenderer_MapsTerrainSymbolsToDistinctNonConnectorTiles()
+    public void PixelTileRenderer_MapsTerrainSymbolsToDistinctNonConnectorTiles()
     {
         var keys = new Dictionary<char, string>
         {
-            ['T'] = DawnLikeTileRenderer.ResolveTileKey('T'),
-            ['^'] = DawnLikeTileRenderer.ResolveTileKey('^'),
-            ['~'] = DawnLikeTileRenderer.ResolveTileKey('~'),
-            [':'] = DawnLikeTileRenderer.ResolveTileKey(':'),
-            [','] = DawnLikeTileRenderer.ResolveTileKey(','),
-            ['<'] = DawnLikeTileRenderer.ResolveTileKey('<'),
-            ['>'] = DawnLikeTileRenderer.ResolveTileKey('>'),
-            ['H'] = DawnLikeTileRenderer.ResolveTileKey('H'),
+            ['T'] = PixelTileRenderer.ResolveTileKey('T'),
+            ['^'] = PixelTileRenderer.ResolveTileKey('^'),
+            ['~'] = PixelTileRenderer.ResolveTileKey('~'),
+            [':'] = PixelTileRenderer.ResolveTileKey(':'),
+            [','] = PixelTileRenderer.ResolveTileKey(','),
+            ['<'] = PixelTileRenderer.ResolveTileKey('<'),
+            ['>'] = PixelTileRenderer.ResolveTileKey('>'),
+            ['H'] = PixelTileRenderer.ResolveTileKey('H'),
         };
         Assert.Equal("forest", keys['T']);
         Assert.Equal("hill", keys['^']);

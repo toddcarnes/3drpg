@@ -40,7 +40,7 @@ Engine.Server --data-dir D:\Games\3drpg-data
 
 ## `UI.TUI`
 
-Interactive Spectre.Console terminal client with DawnLike pixel-tile and ASCII map rendering.
+Interactive Spectre.Console terminal client with selectable map renderers: Classic ASCII (default), Kenney Micro Roguelike 8x8 (CC0), 0x72 DungeonTileset II 16x16 (CC0), and DawnLike 16x16 (CC-BY 4.0).
 
 ```bash
 UI.TUI [options]

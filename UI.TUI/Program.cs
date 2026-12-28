@@ -141,7 +141,8 @@ internal sealed class TuiApplication
         "bold white",
     };
 
-    private readonly DawnLikeTileRenderer? dawnLikeRenderer = DawnLikeTileRenderer.TryLoad();
+    private readonly Dictionary<MapRenderMode, PixelTileRenderer> tileRenderers;
+    private readonly IReadOnlyList<MapRenderMode> availableMapRenderModes;
     private readonly GameServerClient client;
     private readonly LocalGameServerHost? localServer;
     private readonly string? contentPath;
@@ -156,7 +157,7 @@ internal sealed class TuiApplication
     private ClientSettings settings;
     private KeyBindingSet keyBindings;
     private InventoryViewState inventoryViewState = InventoryViewState.Default;
-    private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
+    private MapRenderMode mapRenderMode = MapRenderMode.ClassicAscii;
     private OverlandMapSnapshotMessage? overlandMap;
     private RunDiagnosticsResponse? runDiagnostics;
     private string? runDiagnosticsStamp;
@@ -204,13 +205,13 @@ internal sealed class TuiApplication
         this.savesPath = savesPath;
         this.profilesPath = profilesPath;
         this.localServer = autoStartServer ? new LocalGameServerHost(idleShutdownSeconds, serverPath) : null;
+        this.tileRenderers = PixelTileRenderer.TryLoadAll();
+        this.availableMapRenderModes = TileRendererCatalog.GetAvailableModes(this.tileRenderers.Keys);
         this.settingsStore = new ClientSettingsStore(settingsPath);
         this.settings = this.settingsStore.Load();
         this.keyBindings = new KeyBindingSet(this.settings.KeyBindings);
-        // The crushed 8x8 DawnLike zoom mode is retired for readability (#116); migrate legacy settings to 16x16.
-        this.mapRenderMode = this.settings.MapRenderMode == MapRenderMode.DawnLikeZoom8
-            ? MapRenderMode.DawnLikeNative16
-            : this.settings.MapRenderMode;
+        // Retired 8x8 DawnLike zoom migrates to readable 16x16 (#116); unavailable tilesets fall back to ASCII.
+        this.mapRenderMode = TileRendererCatalog.NormalizeMode(this.settings.MapRenderMode, this.availableMapRenderModes);
         this.settings.MapRenderMode = this.mapRenderMode;
         TuiTheme.HighContrastActive = this.settings.HighContrast;
     }
@@ -7951,22 +7952,14 @@ internal sealed class TuiApplication
 
     private void CycleMapRenderMode(List<string> log)
     {
-        this.mapRenderMode = this.dawnLikeRenderer is null
-            ? MapRenderMode.ClassicAscii
-            : this.mapRenderMode switch
-            {
-                MapRenderMode.DawnLikeNative16 => MapRenderMode.ClassicAscii,
-                _ => MapRenderMode.DawnLikeNative16,
-            };
+        this.mapRenderMode = TileRendererCatalog.NextMode(this.mapRenderMode, this.availableMapRenderModes);
         this.settings.MapRenderMode = this.mapRenderMode;
         this.PersistSettings();
         log.Add($"Map renderer: {this.FormatMapRenderMode()}.");
     }
 
     private string FormatMapRenderMode()
-        => this.mapRenderMode == MapRenderMode.DawnLikeNative16
-            ? "DawnLike 16x16 tiles"
-            : "Classic ASCII";
+        => TileRendererCatalog.FormatDisplayName(this.mapRenderMode);
 
     private async Task<bool> TryHandlePendingCombatReactionAsync(
         Guid gameId,
@@ -14230,7 +14223,7 @@ internal sealed class TuiApplication
                     Math.Max(5, overlandCols / 2),
                     overlandRows,
                     this.overlandController.ViewMode);
-                // DawnLike mode uses readable two-column ASCII spacing; Classic ASCII stays compact (#123).
+                // Pixel-tile modes use readable two-column ASCII spacing; Classic ASCII stays compact (#123).
                 mapLines.AddRange(OverlandMapView.RenderMarkupLines(
                     this.overlandMap,
                     overlandCols,
@@ -14247,14 +14240,15 @@ internal sealed class TuiApplication
         {
             sliceView = LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers, selectedTargetId);
             var grid = sliceView.Grid;
-            if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
+            if (this.mapRenderMode != MapRenderMode.ClassicAscii &&
+                this.tileRenderers.TryGetValue(this.mapRenderMode, out var pixelRenderer))
             {
                 var viewportCols = Math.Max(20, consoleWidth - mapSideWidth);
                 var viewportRows = Math.Max(4, consoleHeight - mapReservedRows - 3 - GameLogVisibleLines - 6);
                 var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
                 var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
                 var centerY = focusMember?.Y ?? (grid.Length / 2);
-                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, 16, sliceView.EnemyTargetAt));
+                mapLines.AddRange(pixelRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, sliceView.EnemyTargetAt));
             }
             else
             {
@@ -15352,7 +15346,8 @@ internal sealed class TuiApplication
                     {
                         this.settings = new ClientSettings();
                         this.keyBindings.ResetAll();
-                        this.mapRenderMode = this.settings.MapRenderMode;
+                        this.mapRenderMode = TileRendererCatalog.NormalizeMode(this.settings.MapRenderMode, this.availableMapRenderModes);
+                        this.settings.MapRenderMode = this.mapRenderMode;
                         this.PersistSettings();
                         AnsiConsole.MarkupLine("[green]All client settings reset to defaults.[/]");
                         Pause();
@@ -15386,7 +15381,7 @@ internal sealed class TuiApplication
                     $"High Contrast: {FormatOnOff(this.settings.HighContrast)}",
                     $"Colorblind-Safe Mode: {FormatOnOff(this.settings.ColorBlindSafe)}",
                     $"Compact Layout: {FormatOnOff(this.settings.CompactLayout)}",
-                    $"Map Renderer: {this.settings.MapRenderMode}",
+                    $"Map Renderer: {this.FormatMapRenderMode()}",
                     "UI Scale Info (terminal zoom)",
                     "Back",
                 },
@@ -15413,12 +15408,15 @@ internal sealed class TuiApplication
             }
             else if (choice.StartsWith("Map Renderer:", StringComparison.Ordinal))
             {
-                var choices = Enum.GetNames<MapRenderMode>().Append("Back").ToArray();
-                var picked = Choose("Map Renderer", choices, allowEscape: true);
-                if (!string.IsNullOrEmpty(picked) &&
-                    !string.Equals(picked, "Back", StringComparison.OrdinalIgnoreCase) &&
-                    Enum.TryParse<MapRenderMode>(picked, ignoreCase: true, out var parsed))
+                var modeChoices = this.availableMapRenderModes
+                    .Select(mode => $"{TileRendererCatalog.FormatDisplayName(mode)} - {TileRendererCatalog.FormatDescription(mode)}")
+                    .Append("Back")
+                    .ToArray();
+                var picked = Choose("Map Renderer", modeChoices, allowEscape: true);
+                var pickedIndex = Array.IndexOf(modeChoices, picked);
+                if (pickedIndex >= 0 && pickedIndex < this.availableMapRenderModes.Count)
                 {
+                    var parsed = this.availableMapRenderModes[pickedIndex];
                     this.settings.MapRenderMode = parsed;
                     this.mapRenderMode = parsed;
                     this.PersistSettings();
@@ -15528,7 +15526,7 @@ internal sealed class TuiApplication
         table.AddRow("High Contrast", FormatOnOff(this.settings.HighContrast));
         table.AddRow("Colorblind-Safe Mode", FormatOnOff(this.settings.ColorBlindSafe));
         table.AddRow("Compact Layout", FormatOnOff(this.settings.CompactLayout));
-        table.AddRow("Map Renderer", this.settings.MapRenderMode.ToString());
+        table.AddRow("Map Renderer", this.FormatMapRenderMode());
         table.AddRow("UI Scale", "Use terminal zoom (Compact Layout for density)");
         table.AddRow("Keybindings", $"{this.keyBindings.ToOverridesDictionary().Count} custom override(s)");
         var hotbarCount = this.settings.Hotbars.Values.Sum(slots => slots?.Count(slot => slot is not null) ?? 0);

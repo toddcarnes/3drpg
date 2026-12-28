@@ -204,9 +204,9 @@ public sealed class TuiClientEndToEndTests : IDisposable
     }
 
     [Fact]
-    public void DawnLikeTileRenderer_LoadsOfficialSpritesAndRendersGrid()
+    public void PixelTileRenderer_LoadsOfficialDawnLikeSpritesAndRendersGrid()
     {
-        var renderer = DawnLikeTileRenderer.TryLoad();
+        var renderer = PixelTileRenderer.TryLoad(MapRenderMode.DawnLikeNative16);
         Assert.NotNull(renderer);
         var grid = new[]
         {
@@ -214,7 +214,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             new[] { '#', '@', 'N' },
             new[] { '#', 'M', 'a' },
         };
-        var lines = renderer!.RenderGrid(grid, centerX: 1, centerY: 1, maxCols: 120, maxRows: 40, tilePixels: 16);
+        var lines = renderer!.RenderGrid(grid, centerX: 1, centerY: 1, maxCols: 120, maxRows: 40);
         Assert.Equal(24, lines.Count); // 3 rows * 8 half-block rows per native 16x16 tile
         Assert.All(lines, line => Assert.Contains("▀", line));
     }

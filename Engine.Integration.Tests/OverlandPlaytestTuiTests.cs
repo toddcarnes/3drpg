@@ -327,22 +327,22 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
     }
 
     [Fact]
-    public void DawnLikeTileRenderer_MapsElevationGlyphsToDistinctTiles()
+    public void PixelTileRenderer_MapsElevationGlyphsToDistinctTiles()
     {
         var keys = new[]
         {
-            DawnLikeTileRenderer.ResolveTileKey('<'),
-            DawnLikeTileRenderer.ResolveTileKey('='),
-            DawnLikeTileRenderer.ResolveTileKey('H'),
-            DawnLikeTileRenderer.ResolveTileKey('^'),
-            DawnLikeTileRenderer.ResolveTileKey('v'),
-            DawnLikeTileRenderer.ResolveTileKey(':'),
+            PixelTileRenderer.ResolveTileKey('<'),
+            PixelTileRenderer.ResolveTileKey('='),
+            PixelTileRenderer.ResolveTileKey('H'),
+            PixelTileRenderer.ResolveTileKey('^'),
+            PixelTileRenderer.ResolveTileKey('v'),
+            PixelTileRenderer.ResolveTileKey(':'),
         };
         Assert.DoesNotContain("floor", keys);
         Assert.Equal(keys.Length, keys.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal("connector_up", DawnLikeTileRenderer.ResolveTileKey('<'));
-        Assert.Equal("marsh", DawnLikeTileRenderer.ResolveTileKey(':'));
-        Assert.Equal("exit", DawnLikeTileRenderer.ResolveTileKey('>'));
+        Assert.Equal("connector_up", PixelTileRenderer.ResolveTileKey('<'));
+        Assert.Equal("marsh", PixelTileRenderer.ResolveTileKey(':'));
+        Assert.Equal("exit", PixelTileRenderer.ResolveTileKey('>'));
     }
 
     [Fact]

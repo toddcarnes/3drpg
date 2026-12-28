@@ -196,7 +196,7 @@
 
 **Trade Confirmation**: Explicit confirmation required for merchant trades with quantity greater than one, total value of at least 10 gp, sale of equipped or attuned items, or any service purchase; single cheap trades execute after the quantity prompt.
 
-**Client Settings**: Versioned client-local `settings.json` document (schema version 2) holding storage directory overrides, map renderer selection, display/accessibility toggles (High Contrast, Colorblind-Safe, Compact Layout), keybinding overrides, per-character hotbar assignments (`Hotbars`), and onboarding-seen flags; loaded once at startup with safe defaults and saved atomically.
+**Client Settings**: Versioned client-local `settings.json` document (schema version 2) holding storage directory overrides, map renderer selection (Classic ASCII default, or available native 8x8/16x16 tilesets), display/accessibility toggles (High Contrast, Colorblind-Safe, Compact Layout), keybinding overrides, per-character hotbar assignments (`Hotbars`), and onboarding-seen flags; loaded once at startup with safe defaults and saved atomically.
 
 **Pause Menu**: In-game system menu opened by the rebindable Pause action (`Q` default) or fixed `Esc`, offering Resume, Save Game, Hotbar, Help & Controls, Settings, and Leave Game (Stop Watching for observers). Host/solo Leave Game offers Save & Leave, Leave Without Saving (with an "Are you sure?" warning), or Cancel; Leave Without Saving sends `LeaveGameRequest.SkipSave = true` so the ending session discards pending autosave snapshots and skips vault sync while preserving already-written saves.
 

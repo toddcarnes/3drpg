@@ -254,8 +254,8 @@ public sealed class TuiPresentationPolishTests
         var directory = LocalScenePresenter.BuildConnectorDirectory(snapshot);
         var connector = Assert.Single(directory);
         Assert.Contains("stairs (>) at (1,1) -> Z=0", connector, StringComparison.Ordinal);
-        Assert.Equal("light", DawnLikeTileRenderer.ResolveTileKey('L'));
-        Assert.NotEqual(DawnLikeTileRenderer.ResolveTileKey('.'), DawnLikeTileRenderer.ResolveTileKey('L'));
+        Assert.Equal("light", PixelTileRenderer.ResolveTileKey('L'));
+        Assert.NotEqual(PixelTileRenderer.ResolveTileKey('.'), PixelTileRenderer.ResolveTileKey('L'));
 
         // Classic ASCII uses a compact camera-centered viewport rather than emitting 8-column blocks (#116).
         var compact = LocalMapViewport.Compute(mapWidth: 40, mapHeight: 30, centerX: 25, centerY: 20, viewportCols: 18, viewportRows: 10);

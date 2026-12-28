@@ -72,7 +72,9 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 
 | Asset Pack | Version | License | Attribution & Purpose |
 |------------|---------|---------|-----------------------|
-| [DawnLike](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) | 1.81 | CC-BY 4.0 | 16x16 universal roguelike tileset by **DragonDePlatino**, using the 16-color palette by **DawnBringer**. Used for TUI pixel-tile rendering (`Assets/Tilesets/DawnLike/`); 2D client sprites planned. |
+| [DawnLike](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) | 1.81 | CC-BY 4.0 | 16x16 universal roguelike tileset by **DragonDePlatino**, using the 16-color palette by **DawnBringer**. Kept as an optional TUI pixel-tile renderer (`Assets/Tilesets/DawnLike/`); 2D client sprites planned. Attribution and license notice are preserved in `README.txt`. |
+| [0x72 DungeonTileset II](https://0x72.itch.io/dungeontileset-ii) | 1.7 | CC0 1.0 | 16x16 fantasy dungeon tileset by **0x72**. Selected frames used for the optional TUI "0x72 DungeonTileset II 16x16" renderer (`Assets/Tilesets/DungeonTileset2/`); source/license note in `LICENSE.txt`. |
+| [Kenney Micro Roguelike](https://kenney.nl/assets/micro-roguelike) | 1.4 | CC0 1.0 | Native 8x8 compact roguelike tileset by **Kenney** (credit optional). Used for the optional TUI "Kenney Micro Roguelike 8x8" renderer (`Assets/Tilesets/KenneyMicro/`); license in `License.txt`. |
 
 ## Development & Test Dependencies
 
@@ -89,12 +91,14 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 
 ## License Compliance
 
-All packages use permissive licenses compatible with MIT:
+All packages and bundled assets use permissive licenses compatible with MIT distribution:
 - **MIT**: Core .NET packages, MessagePack, Spectre.Console, Avalonia, NJsonSchema, Coverlet
 - **Apache-2.0**: PdfPig, xUnit, StyleCop.Analyzers, SQLitePCLRaw
 - **BSD-3-Clause**: FsCheck
+- **CC0 1.0**: 0x72 DungeonTileset II, Kenney Micro Roguelike (public-domain dedication; attribution recorded above)
+- **CC-BY 4.0**: DawnLike (attribution required; copyright, license notice, and source are preserved in `Assets/Tilesets/DawnLike/README.txt` and this file; the asset remains CC-BY 4.0, not MIT)
 
-No GPL, AGPL, LGPL, or copyleft licenses are in the dependency tree.
+No GPL, AGPL, LGPL, CC-BY-SA, non-commercial, or other copy-restricted licenses are in the dependency or asset tree.
 
 ## Verification
 
