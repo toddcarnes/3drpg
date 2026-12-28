@@ -25,6 +25,9 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
     private bool immediateFlushRequested;
     private bool disposed;
 
+    /// <summary>Gets or sets an optional pre-save hook that prepares autosave state before persistence (for example vault link sync).</summary>
+    internal Func<GameState, SaveMetadata, CancellationToken, Task<PreparedSave>>? PrepareAutoSaveAsync { get; set; }
+
     /// <summary>Raised when an automatic save attempt starts.</summary>
     public event Action<SaveMetadata>? AutosaveStarted;
 
@@ -320,7 +323,34 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             }
 
             var pendingSave = request.Value;
+            var saveState = pendingSave.State;
             var saveMetadata = pendingSave.Metadata with { LastSaveWasAutosave = pendingSave.AutoSave };
+            if (pendingSave.AutoSave && this.PrepareAutoSaveAsync is not null)
+            {
+                try
+                {
+                    var prepared = await this.PrepareAutoSaveAsync(saveState, saveMetadata, cancellationToken);
+                    saveState = prepared.State;
+                    saveMetadata = prepared.Metadata with { LastSaveWasAutosave = pendingSave.AutoSave };
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    lock (this.gate)
+                    {
+                        if (this.pending is null)
+                        {
+                            this.pending = pendingSave;
+                        }
+                    }
+
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // Preserve campaign authority: pre-save preparation failure must not block saving the snapshot.
+                }
+            }
+
             if (pendingSave.AutoSave)
             {
                 this.RaiseAutosaveStarted(saveMetadata);
@@ -329,7 +359,7 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             SaveOperationResult result;
             try
             {
-                result = await this.saveManager.SaveSlotAsync(pendingSave.State, saveMetadata, cancellationToken);
+                result = await this.saveManager.SaveSlotAsync(saveState, saveMetadata, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -449,3 +479,8 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
 
     private readonly record struct PendingSave(GameState State, SaveMetadata Metadata, bool AutoSave);
 }
+
+/// <summary>State and metadata produced by the pre-save autosave hook.</summary>
+/// <param name="State">Prepared immutable state to persist.</param>
+/// <param name="Metadata">Prepared metadata to persist.</param>
+internal readonly record struct PreparedSave(GameState State, SaveMetadata Metadata);

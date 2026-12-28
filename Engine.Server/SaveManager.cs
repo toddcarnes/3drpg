@@ -218,9 +218,11 @@ public sealed class SaveManager : ISaveManager
             }
 
             await SetMetaAsync(connection, transaction, "milestone_leveling", metadata.MilestoneLeveling ? "true" : "false", cancellationToken);
+            var linkedVaultIds = CollectLinkedVaultCharacterIds(state);
+            await SetMetaAsync(connection, transaction, "linked_vault_character_ids_json", JsonConvert.SerializeObject(linkedVaultIds), cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
-            return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt });
+            return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt, LinkedVaultCharacterIds = linkedVaultIds });
         }
         catch (Exception ex)
         {
@@ -449,6 +451,7 @@ public sealed class SaveManager : ISaveManager
             }
 
             var corrupt = false;
+            IReadOnlyList<Guid>? linkedVaultIds = metadata.LinkedVaultCharacterIds;
             try
             {
                 await using var connection = await OpenConnectionAsync(file, create: false, cancellationToken);
@@ -459,7 +462,8 @@ public sealed class SaveManager : ISaveManager
                 }
                 else
                 {
-                    _ = SaveCodec.Decode(latest, this.upcasters);
+                    var decoded = SaveCodec.Decode(latest, this.upcasters);
+                    linkedVaultIds ??= CollectLinkedVaultCharacterIds(decoded.State);
                 }
             }
             catch (Exception)
@@ -471,6 +475,7 @@ public sealed class SaveManager : ISaveManager
             {
                 Corrupt = corrupt,
                 NeedsMigration = metadata.SchemaVersion < SaveCodec.CurrentSchemaVersion,
+                LinkedVaultCharacterIds = linkedVaultIds,
             });
         }
 
@@ -1036,6 +1041,25 @@ public sealed class SaveManager : ISaveManager
             var lastSaveWasAutosave = string.Equals(meta.GetValueOrDefault("last_save_was_autosave"), "true", StringComparison.OrdinalIgnoreCase);
             var tag = meta.GetValueOrDefault("tag");
             Guid? hostPlayerId = Guid.TryParse(meta.GetValueOrDefault("host_player_id"), out var parsedHost) ? parsedHost : null;
+            IReadOnlyList<Guid>? linkedVaultIds = null;
+            if (meta.TryGetValue("linked_vault_character_ids_json", out var linkedJson) && !string.IsNullOrWhiteSpace(linkedJson))
+            {
+                try
+                {
+                    var parsedIds = JsonConvert.DeserializeObject<string[]>(linkedJson) ?? Array.Empty<string>();
+                    linkedVaultIds = parsedIds
+                        .Select(value => Guid.TryParse(value, out var id) ? id : (Guid?)null)
+                        .Where(id => id is not null)
+                        .Select(id => id!.Value)
+                        .Distinct()
+                        .ToArray();
+                }
+                catch (JsonException)
+                {
+                    linkedVaultIds = null;
+                }
+            }
+
             return new SaveMetadata(
                 saveId,
                 meta.GetValueOrDefault("display_name") ?? saveId,
@@ -1058,13 +1082,22 @@ public sealed class SaveManager : ISaveManager
                 WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName,
                 LastSaveWasAutosave: lastSaveWasAutosave,
                 Tag: string.IsNullOrWhiteSpace(tag) ? null : tag,
-                MilestoneLeveling: string.Equals(meta.GetValueOrDefault("milestone_leveling"), "true", StringComparison.OrdinalIgnoreCase));
+                MilestoneLeveling: string.Equals(meta.GetValueOrDefault("milestone_leveling"), "true", StringComparison.OrdinalIgnoreCase),
+                LinkedVaultCharacterIds: linkedVaultIds);
         }
         catch (Exception)
         {
             return null;
         }
     }
+
+    private static IReadOnlyList<Guid> CollectLinkedVaultCharacterIds(GameState state)
+        => state.Characters.Values
+            .Where(character => character.VaultCharacterId is not null)
+            .Select(character => character.VaultCharacterId!.Value)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToArray();
 
     private SemaphoreSlim GetLock(string saveId)
     {

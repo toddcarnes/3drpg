@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 5`, `SchemaFingerprint = 5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 6`, `SchemaFingerprint = 7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`5`) + deterministic `SchemaFingerprint` (`5bc3ee4d...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`6`) + deterministic `SchemaFingerprint` (`7269b884...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `5`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `6`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 5,
-  "schemaFingerprint": "5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6",
+  "protocolRevision": 6,
+  "schemaFingerprint": "7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -550,11 +550,11 @@ Validation rules (server-enforced):
 
 ### 4.3 Vault lifecycle (Character Vault)
 
-The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character. Vault characters are imported into a running/new campaign as a campaign-local copy carrying `VaultCharacterId` + `VaultBaseVersion` linkage. Linked campaign characters automatically sync back to their vault character at level-up, manual save, autosave completion, and session leave/end (and through manual `SyncVaultCharacterRequest`): if the vault is still at the campaign copy's base version it fast-forwards to a new version; if the vault diverged (advanced/imported elsewhere) the server never overwrites it silently and instead creates a new vault branch/copy linked to the campaign character and notifies the player. Campaign saves remain authoritative on vault write failure (dirty state retries at later checkpoints); fork/campaign-only copies without a vault link are not synced.
+The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character. Vault characters are imported into a running/new campaign as a campaign-local copy carrying `VaultCharacterId` + `VaultBaseVersion` linkage. Linked campaign characters automatically sync back to their vault character at level-up, manual save, autosave persistence (pre-save hook before writing the snapshot), and session leave/end (and through manual `SyncVaultCharacterRequest`): if the vault is still at the campaign copy's base version it fast-forwards to a new version; if the vault diverged (advanced/imported elsewhere) the server never overwrites it silently and instead creates a new vault branch/copy linked to the campaign character and notifies the player. Campaign saves remain authoritative on vault write failure (dirty state retries at later checkpoints); fork/campaign-only copies without a vault link are not synced. Saves record linked vault ids in metadata; divergence branches persist provenance (campaign/world/save and parent vault id), and deleting/cleaning a campaign save removes branch rows whose source save is gone and that no remaining save references while keeping original/standalone vault characters.
 
 | Message | Direction / dispatch | Result / notes |
 |---|---|---|
-| `ListVaultCharactersRequest { PlayerId }` | Dispatched | `VaultListResponse { PlayerId, Characters: VaultCharacterSummaryMessage[] }`. Summaries include `VaultCharacterId`, owner, name, class, species, level, `CurrentVersion`, created/updated ticks. `RequiredPackIds` is tracked internally but not included in the protocol summary. |
+| `ListVaultCharactersRequest { PlayerId }` | Dispatched | `VaultListResponse { PlayerId, Characters: VaultCharacterSummaryMessage[] }`. Summaries include `VaultCharacterId`, owner, name, class, species, level, `CurrentVersion`, created/updated ticks, plus campaign/world/save provenance (`CampaignId?`, `CampaignName?`, `WorldName?`, `SourceSaveId?`, `SourceSaveName?`), `OriginVaultCharacterId?`, and derived `IsBranch`, `IsOrphaned`, `IsLinked` flags so clients can distinguish same-name copies/branches. Sorted most-recently-updated first; `CurrentVersion` is per vault copy/branch. `RequiredPackIds` is tracked internally but not included in the protocol summary. |
 | `GetVaultCharacterRequest { PlayerId, VaultCharacterId, Version? }` | **Defined in protocol, not wired in runtime** | Currently returns `LobbyErrorEvent { Code = "unsupported_message" }` if sent. Do not rely on it; use vault list summaries and staging/import. |
 | `DeleteVaultCharacterRequest { PlayerId, VaultCharacterId }` | Dispatched | Always returns `VaultCharacterDeletedEvent { PlayerId, VaultCharacterId, Deleted }` (`Deleted=false` when not found/owned; no separate error shape). |
 | `ImportVaultCharacterRequest { PlayerId, VaultCharacterId, CampaignCharacterId, Version? }` | Dispatched | Copies the vault character into a campaign-local character with the supplied `CampaignCharacterId`; response `ImportVaultCharacterResponse`. Failure `LobbyErrorEvent` with lowercased vault error code (`notfound`, `forbidden`, `conflict`, `corrupt`, `io`). In normal lobby play, explicit client import is unnecessary: `StartLobby` imports each staged vault character with a fresh campaign id. |
@@ -2436,6 +2436,15 @@ Vault character summary DTO.
 | 6 | `CurrentVersion` | `int` | Current version. |
 | 7 | `CreatedAtTicks` | `long` | Creation UTC ticks. |
 | 8 | `UpdatedAtTicks` | `long` | Update UTC ticks. |
+| 9 | `CampaignId` | `string?` | Campaign pack id associated with this vault copy. |
+| 10 | `CampaignName` | `string?` | Human-readable campaign name associated with this vault copy. |
+| 11 | `WorldName` | `string?` | Optional player-facing procedural world name. |
+| 12 | `SourceSaveId` | `string?` | Most recent source save slot id that synced this copy. |
+| 13 | `SourceSaveName` | `string?` | Most recent source save display name. |
+| 14 | `OriginVaultCharacterId` | `Guid?` | Original vault character id when this row is a divergence branch. |
+| 15 | `IsBranch` | `bool` | Whether this row is a divergence branch copy. |
+| 16 | `IsOrphaned` | `bool` | Whether this branch is orphaned with no existing save link. |
+| 17 | `IsLinked` | `bool` | Whether this vault copy is referenced by an existing campaign save. |
 
 #### `ListVaultCharactersRequest`
 

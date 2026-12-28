@@ -593,6 +593,172 @@ public sealed class PlaytestBatchServerTests : IDisposable
         Assert.True(reopened.Snapshot.Doors.Single(snapshotDoor => snapshotDoor.DoorId == door.Id).Open);
     }
 
+    [Fact]
+    public async Task AutosaveVaultSync_PersistsMatchingLinkVersionAndDoesNotBranchOnReload()
+    {
+        var started = await this.StartFighterSessionAsync("AutoVaultHero");
+        var session = started.Session;
+        var saveId = session.SaveId;
+        var characterId = started.CharacterId;
+        var vaultId = session.State.Characters[characterId].VaultCharacterId!.Value;
+        Assert.Equal(1, session.State.Characters[characterId].VaultBaseVersion);
+
+        UpdateCharacter(session, characterId, character => character with
+        {
+            CurrentHp = Math.Max(1, character.CurrentHp - 2),
+        });
+        var autosave = await session.TriggerAutosaveAsync();
+        Assert.True(autosave.Success, autosave.Error);
+        var afterTrigger = session.State.Characters[characterId];
+        Assert.Equal(vaultId, afterTrigger.VaultCharacterId);
+        Assert.Equal(2, afterTrigger.VaultBaseVersion);
+
+        var saved = await this.runtime.SaveManager.LoadAsync(saveId);
+        Assert.True(saved.Success, saved.Error);
+        Assert.Equal(2, saved.State!.Characters[characterId].VaultBaseVersion);
+
+        var vaultBeforeLeave = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var summary = Assert.Single(vaultBeforeLeave.Characters);
+        Assert.Equal(vaultId, summary.VaultCharacterId);
+        Assert.Equal(2, summary.CurrentVersion);
+        Assert.False(summary.IsBranch);
+        Assert.False(summary.IsOrphaned);
+        Assert.True(summary.IsLinked);
+        Assert.Equal("watchtower-frontier", summary.CampaignId);
+        Assert.Equal("Watchtower Frontier Tutorial", summary.CampaignName);
+        Assert.Equal(saveId, summary.SourceSaveId);
+        Assert.Equal(session.DisplayName, summary.SourceSaveName);
+
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.Success);
+
+        var loaded = Assert.IsType<GameRestoredEvent>(await this.runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = started.PlayerId,
+            SaveId = saveId,
+        }));
+        var restored = this.runtime.Sessions.Values.Single(candidate => candidate.State.GameId == loaded.GameId);
+        var restoredCharacter = restored.State.Characters[characterId];
+        Assert.Equal(vaultId, restoredCharacter.VaultCharacterId);
+        Assert.Equal(2, restoredCharacter.VaultBaseVersion);
+
+        var manual = Assert.IsType<VaultCharacterSyncedEvent>(await this.runtime.HandleAsync(new SyncVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            VaultCharacterId = vaultId,
+            BaseVersion = 2,
+        }));
+        Assert.False(manual.BranchCreated);
+        Assert.Equal(vaultId, manual.ResultVaultCharacterId);
+        Assert.Equal(3, manual.Version);
+        var vaultAfterReload = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        Assert.Single(vaultAfterReload.Characters);
+        await restored.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task DeletingSave_CleansOrphanedVaultBranchButKeepsOriginal()
+    {
+        var started = await this.StartFighterSessionAsync("VaultCleanupHero");
+        var session = started.Session;
+        var saveId = session.SaveId;
+        var characterId = started.CharacterId;
+        var vaultId = session.State.Characters[characterId].VaultCharacterId!.Value;
+
+        UpdateCharacter(session, characterId, character => character with
+        {
+            CurrentHp = Math.Max(1, character.CurrentHp - 1),
+        });
+        var firstSave = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Equal(saveId, firstSave.SaveId);
+
+        var fetched = await this.runtime.Vault.GetAsync(started.PlayerId, vaultId);
+        Assert.True(fetched.Success, fetched.Error);
+        var external = await this.runtime.Vault.SyncFromCampaignAsync(
+            started.PlayerId,
+            vaultId,
+            fetched.Character! with { CurrentHp = fetched.Character.CurrentHp },
+            fetched.Summary!.CurrentVersion);
+        Assert.True(external.Success, external.Error);
+
+        UpdateCharacter(session, characterId, character => character with
+        {
+            TemporaryHp = 1,
+        });
+        var manual = Assert.IsType<VaultCharacterSyncedEvent>(await this.runtime.HandleAsync(new SyncVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            VaultCharacterId = vaultId,
+        }));
+        Assert.True(manual.BranchCreated);
+        var branchId = manual.ResultVaultCharacterId;
+        Assert.NotEqual(vaultId, branchId);
+
+        var listWithUnlinkedBranch = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var branchMessage = Assert.Single(listWithUnlinkedBranch.Characters, item => item.VaultCharacterId == branchId);
+        Assert.True(branchMessage.IsBranch);
+        Assert.Equal(vaultId, branchMessage.OriginVaultCharacterId);
+        Assert.False(branchMessage.IsLinked);
+        Assert.True(branchMessage.IsOrphaned);
+        Assert.Equal("watchtower-frontier", branchMessage.CampaignId);
+        Assert.Equal("Watchtower Frontier Tutorial", branchMessage.CampaignName);
+        Assert.Equal(saveId, branchMessage.SourceSaveId);
+
+        var secondSave = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Equal(saveId, secondSave.SaveId);
+        var listWithLinkedBranch = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var linkedBranch = Assert.Single(listWithLinkedBranch.Characters, item => item.VaultCharacterId == branchId);
+        Assert.True(linkedBranch.IsLinked);
+        Assert.False(linkedBranch.IsOrphaned);
+
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.Success);
+
+        var deleted = Assert.IsType<SaveListResponse>(await this.runtime.HandleAsync(new DeleteSaveRequest
+        {
+            PlayerId = started.PlayerId,
+            SaveId = saveId,
+        }));
+        Assert.DoesNotContain(deleted.Saves, save => save.SaveId == saveId);
+
+        var vaultAfterDelete = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        Assert.DoesNotContain(vaultAfterDelete.Characters, item => item.VaultCharacterId == branchId);
+        var original = Assert.Single(vaultAfterDelete.Characters);
+        Assert.Equal(vaultId, original.VaultCharacterId);
+        Assert.False(original.IsBranch);
+    }
+
     private async Task<StartedFighterSession> StartFighterSessionAsync(string username)
     {
         var profile = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest

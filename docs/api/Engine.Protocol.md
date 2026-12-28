@@ -8917,7 +8917,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 5`
+#### `public const int Revision = 6`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 
@@ -10859,6 +10859,14 @@ Vault character summary DTO.
 
 ### Properties
 
+#### `public string? CampaignId { get; set; }`
+
+Gets or sets campaign pack id associated with this vault copy.
+
+#### `public string? CampaignName { get; set; }`
+
+Gets or sets human-readable campaign name associated with this vault copy.
+
 #### `public string ClassId { get; set; }`
 
 Gets or sets class id.
@@ -10871,6 +10879,18 @@ Gets or sets creation UTC ticks.
 
 Gets or sets current version.
 
+#### `public bool IsBranch { get; set; }`
+
+Gets or sets whether this row is a divergence branch copy.
+
+#### `public bool IsLinked { get; set; }`
+
+Gets or sets whether this vault copy is referenced by an existing campaign save.
+
+#### `public bool IsOrphaned { get; set; }`
+
+Gets or sets whether this branch is orphaned with no existing save link.
+
 #### `public int Level { get; set; }`
 
 Gets or sets level.
@@ -10879,9 +10899,21 @@ Gets or sets level.
 
 Gets or sets name.
 
+#### `public Guid? OriginVaultCharacterId { get; set; }`
+
+Gets or sets original vault character id when this row is a divergence branch.
+
 #### `public Guid OwnerPlayerId { get; set; }`
 
 Gets or sets owner player id.
+
+#### `public string? SourceSaveId { get; set; }`
+
+Gets or sets most recent source save slot id that synced this copy.
+
+#### `public string? SourceSaveName { get; set; }`
+
+Gets or sets most recent source save display name.
 
 #### `public string SpeciesId { get; set; }`
 
@@ -10894,6 +10926,10 @@ Gets or sets update UTC ticks.
 #### `public Guid VaultCharacterId { get; set; }`
 
 Gets or sets vault character id.
+
+#### `public string? WorldName { get; set; }`
+
+Gets or sets optional player-facing procedural world name.
 
 ## `VaultCharacterSyncedEvent`
 

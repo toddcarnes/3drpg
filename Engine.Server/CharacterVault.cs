@@ -36,6 +36,23 @@ public enum VaultErrorCode
     Io,
 }
 
+/// <summary>Optional provenance metadata describing where a vault character copy came from.</summary>
+/// <param name="CampaignId">Campaign pack id associated with the copy.</param>
+/// <param name="CampaignName">Human-readable campaign name associated with the copy.</param>
+/// <param name="WorldName">Optional player-facing procedural world name.</param>
+/// <param name="SourceSaveId">Most recent campaign save slot id that synced this copy.</param>
+/// <param name="SourceSaveName">Most recent campaign save display name.</param>
+/// <param name="OriginVaultCharacterId">Original vault character id when this row was created as a divergence branch.</param>
+/// <param name="IsBranch">Whether this row was created as a divergence branch/copy.</param>
+public sealed record VaultCharacterProvenance(
+    string? CampaignId = null,
+    string? CampaignName = null,
+    string? WorldName = null,
+    string? SourceSaveId = null,
+    string? SourceSaveName = null,
+    Guid? OriginVaultCharacterId = null,
+    bool IsBranch = false);
+
 /// <summary>Queryable vault character metadata.</summary>
 /// <param name="VaultCharacterId">Vault character id.</param>
 /// <param name="OwnerPlayerId">Owning player id.</param>
@@ -47,6 +64,7 @@ public enum VaultErrorCode
 /// <param name="CreatedAtUtc">Creation UTC time.</param>
 /// <param name="UpdatedAtUtc">Update UTC time.</param>
 /// <param name="RequiredPackIds">Optional non-base Content Pack ids required by this character.</param>
+/// <param name="Provenance">Optional campaign/branch provenance metadata.</param>
 public sealed record VaultCharacterSummary(
     Guid VaultCharacterId,
     Guid OwnerPlayerId,
@@ -57,7 +75,8 @@ public sealed record VaultCharacterSummary(
     int CurrentVersion,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    IReadOnlyList<string>? RequiredPackIds = null);
+    IReadOnlyList<string>? RequiredPackIds = null,
+    VaultCharacterProvenance? Provenance = null);
 
 /// <summary>Result of a Character Vault operation.</summary>
 /// <param name="Success">Whether the operation succeeded.</param>
@@ -285,7 +304,7 @@ public sealed class CharacterVault
             var summaries = new List<VaultCharacterSummary>();
             await using var command = connection.CreateCommand();
             command.CommandText = @"
-                SELECT character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at
+                SELECT character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at, provenance_json
                 FROM vault_characters WHERE owner_player_id = $owner ORDER BY updated_at DESC";
             command.Parameters.AddWithValue("$owner", ownerPlayerId.ToString());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -300,7 +319,8 @@ public sealed class CharacterVault
                     reader.GetInt32(5),
                     reader.GetInt32(6),
                     new DateTime(reader.GetInt64(7), DateTimeKind.Utc),
-                    new DateTime(reader.GetInt64(8), DateTimeKind.Utc)));
+                    new DateTime(reader.GetInt64(8), DateTimeKind.Utc),
+                    Provenance: ParseProvenance(reader.IsDBNull(9) ? null : reader.GetString(9))));
             }
 
             return summaries;
@@ -404,6 +424,7 @@ public sealed class CharacterVault
     /// <param name="vaultCharacterId">Linked vault character id.</param>
     /// <param name="updatedCharacter">Updated campaign-local character.</param>
     /// <param name="baseVersion">Vault version the campaign copy was based on.</param>
+    /// <param name="provenance">Optional campaign/save provenance to record on the vault copy.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Sync result; BranchCreated true when divergence created a new vault copy.</returns>
     public async Task<VaultOperationResult> SyncFromCampaignAsync(
@@ -411,6 +432,7 @@ public sealed class CharacterVault
         Guid vaultCharacterId,
         Character updatedCharacter,
         int baseVersion,
+        VaultCharacterProvenance? provenance = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(updatedCharacter);
@@ -441,6 +463,7 @@ public sealed class CharacterVault
                 var nextVersion = summary.CurrentVersion + 1;
                 var stored = updatedCharacter with { Id = vaultCharacterId, OwnerId = ownerPlayerId, VaultCharacterId = null, VaultBaseVersion = null };
                 var payload = SaveCodec.SerializeCharacter(stored, this.contentFingerprint);
+                var mergedProvenance = MergeProvenance(summary.Provenance, provenance);
                 await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
                 await using (var insert = connection.CreateCommand())
                 {
@@ -457,19 +480,20 @@ public sealed class CharacterVault
                 await using (var update = connection.CreateCommand())
                 {
                     update.Transaction = transaction;
-                    update.CommandText = "UPDATE vault_characters SET current_version = $version, updated_at = $updated, name = $name, class_id = $class, species_id = $species, level = $level WHERE character_id = $id";
+                    update.CommandText = "UPDATE vault_characters SET current_version = $version, updated_at = $updated, name = $name, class_id = $class, species_id = $species, level = $level, provenance_json = $prov WHERE character_id = $id";
                     update.Parameters.AddWithValue("$version", nextVersion);
                     update.Parameters.AddWithValue("$updated", now.Ticks);
                     update.Parameters.AddWithValue("$name", stored.Name);
                     update.Parameters.AddWithValue("$class", stored.ClassId);
                     update.Parameters.AddWithValue("$species", stored.SpeciesId);
                     update.Parameters.AddWithValue("$level", stored.Level);
+                    update.Parameters.AddWithValue("$prov", SerializeProvenance(mergedProvenance));
                     update.Parameters.AddWithValue("$id", vaultCharacterId.ToString());
                     await update.ExecuteNonQueryAsync(cancellationToken);
                 }
 
                 await transaction.CommitAsync(cancellationToken);
-                var newSummary = this.BuildSummary(stored, ownerPlayerId, nextVersion, summary.CreatedAtUtc, now);
+                var newSummary = this.BuildSummary(stored, ownerPlayerId, nextVersion, summary.CreatedAtUtc, now, mergedProvenance);
                 return new VaultOperationResult(true, Summary: newSummary, Character: stored, Version: nextVersion);
             }
 
@@ -482,6 +506,11 @@ public sealed class CharacterVault
                 VaultCharacterId = null,
                 VaultBaseVersion = null,
             };
+            var branchProvenance = (provenance ?? new VaultCharacterProvenance()) with
+            {
+                IsBranch = true,
+                OriginVaultCharacterId = vaultCharacterId,
+            };
             var branchPayload = SaveCodec.SerializeCharacter(branchCharacter, this.contentFingerprint);
             await using (var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken))
             {
@@ -489,8 +518,8 @@ public sealed class CharacterVault
                 {
                     insert.Transaction = transaction;
                     insert.CommandText = @"
-                        INSERT INTO vault_characters (character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at, content_fingerprint)
-                        VALUES ($id, $owner, $name, $class, $species, $level, 1, $created, $updated, $fp);
+                        INSERT INTO vault_characters (character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at, content_fingerprint, provenance_json)
+                        VALUES ($id, $owner, $name, $class, $species, $level, 1, $created, $updated, $fp, $prov);
                         INSERT INTO vault_character_versions (character_id, version, payload, created_at, content_fingerprint)
                         VALUES ($id, 1, $payload, $created, $fp);";
                     insert.Parameters.AddWithValue("$id", branchId.ToString());
@@ -503,13 +532,14 @@ public sealed class CharacterVault
                     insert.Parameters.AddWithValue("$updated", now.Ticks);
                     insert.Parameters.AddWithValue("$fp", this.contentFingerprint);
                     insert.Parameters.AddWithValue("$payload", branchPayload);
+                    insert.Parameters.AddWithValue("$prov", SerializeProvenance(branchProvenance));
                     await insert.ExecuteNonQueryAsync(cancellationToken);
                 }
 
                 await transaction.CommitAsync(cancellationToken);
             }
 
-            var branchSummary = this.BuildSummary(branchCharacter, ownerPlayerId, 1, now, now);
+            var branchSummary = this.BuildSummary(branchCharacter, ownerPlayerId, 1, now, now, branchProvenance);
             return new VaultOperationResult(true, Summary: branchSummary, Character: branchCharacter, Version: 1, BranchCreated: true);
         }
         catch (Exception ex) when (ex is SqliteException or IOException)
@@ -522,14 +552,20 @@ public sealed class CharacterVault
         }
     }
 
-    private VaultCharacterSummary BuildSummary(Character character, Guid ownerPlayerId, int version, DateTime createdAt, DateTime updatedAt)
-        => new(character.Id, ownerPlayerId, character.Name, character.ClassId, character.SpeciesId, character.Level, version, createdAt, updatedAt);
+    private VaultCharacterSummary BuildSummary(
+        Character character,
+        Guid ownerPlayerId,
+        int version,
+        DateTime createdAt,
+        DateTime updatedAt,
+        VaultCharacterProvenance? provenance = null)
+        => new(character.Id, ownerPlayerId, character.Name, character.ClassId, character.SpeciesId, character.Level, version, createdAt, updatedAt, Provenance: provenance);
 
     private static async Task<VaultCharacterSummary?> ReadSummaryAsync(SqliteConnection connection, Guid vaultCharacterId, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = @"
-            SELECT character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at
+            SELECT character_id, owner_player_id, name, class_id, species_id, level, current_version, created_at, updated_at, provenance_json
             FROM vault_characters WHERE character_id = $id";
         command.Parameters.AddWithValue("$id", vaultCharacterId.ToString());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -547,7 +583,140 @@ public sealed class CharacterVault
             reader.GetInt32(5),
             reader.GetInt32(6),
             new DateTime(reader.GetInt64(7), DateTimeKind.Utc),
-            new DateTime(reader.GetInt64(8), DateTimeKind.Utc));
+            new DateTime(reader.GetInt64(8), DateTimeKind.Utc),
+            Provenance: ParseProvenance(reader.IsDBNull(9) ? null : reader.GetString(9)));
+    }
+
+    private static VaultCharacterProvenance? ParseProvenance(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || string.Equals(json.Trim(), "{}", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonConvert.DeserializeObject<VaultCharacterProvenance>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string SerializeProvenance(VaultCharacterProvenance? provenance)
+        => provenance is null ? "{}" : JsonConvert.SerializeObject(provenance);
+
+    private static VaultCharacterProvenance? MergeProvenance(
+        VaultCharacterProvenance? existing,
+        VaultCharacterProvenance? incoming)
+    {
+        if (incoming is null)
+        {
+            return existing;
+        }
+
+        var baseline = existing ?? new VaultCharacterProvenance();
+        return baseline with
+        {
+            CampaignId = incoming.CampaignId ?? baseline.CampaignId,
+            CampaignName = incoming.CampaignName ?? baseline.CampaignName,
+            WorldName = incoming.WorldName ?? baseline.WorldName,
+            SourceSaveId = incoming.SourceSaveId ?? baseline.SourceSaveId,
+            SourceSaveName = incoming.SourceSaveName ?? baseline.SourceSaveName,
+            OriginVaultCharacterId = baseline.OriginVaultCharacterId ?? incoming.OriginVaultCharacterId,
+            IsBranch = baseline.IsBranch || incoming.IsBranch,
+        };
+    }
+
+    /// <summary>
+    /// Deletes divergence-branch vault rows whose source save no longer exists and that are not linked by any existing save.
+    /// Original/standalone vault characters and rows with unknown provenance are never deleted.
+    /// </summary>
+    /// <param name="existingSaveIds">All remaining campaign save slot ids.</param>
+    /// <param name="linkedVaultCharacterIds">Vault character ids still referenced by remaining saves.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Number of orphaned branch rows deleted.</returns>
+    public async Task<int> DeleteOrphanedBranchesAsync(
+        IReadOnlyCollection<string> existingSaveIds,
+        IReadOnlyCollection<Guid> linkedVaultCharacterIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(existingSaveIds);
+        ArgumentNullException.ThrowIfNull(linkedVaultCharacterIds);
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!File.Exists(this.databasePath))
+            {
+                return 0;
+            }
+
+            await using var connection = await OpenAsync(this.databasePath, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            var existingSaves = new HashSet<string>(existingSaveIds, StringComparer.OrdinalIgnoreCase);
+            var linkedVaultIds = new HashSet<Guid>(linkedVaultCharacterIds);
+            var orphanIds = new List<Guid>();
+            await using (var select = connection.CreateCommand())
+            {
+                select.CommandText = "SELECT character_id, provenance_json FROM vault_characters";
+                await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var provenance = ParseProvenance(reader.IsDBNull(1) ? null : reader.GetString(1));
+                    if (provenance?.IsBranch != true || string.IsNullOrWhiteSpace(provenance.SourceSaveId))
+                    {
+                        continue;
+                    }
+
+                    if (!Guid.TryParse(reader.GetString(0), out var characterId))
+                    {
+                        continue;
+                    }
+
+                    if (!existingSaves.Contains(provenance.SourceSaveId) && !linkedVaultIds.Contains(characterId))
+                    {
+                        orphanIds.Add(characterId);
+                    }
+                }
+            }
+
+            if (orphanIds.Count == 0)
+            {
+                return 0;
+            }
+
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            foreach (var orphanId in orphanIds)
+            {
+                await using (var deleteVersions = connection.CreateCommand())
+                {
+                    deleteVersions.Transaction = transaction;
+                    deleteVersions.CommandText = "DELETE FROM vault_character_versions WHERE character_id = $id";
+                    deleteVersions.Parameters.AddWithValue("$id", orphanId.ToString());
+                    await deleteVersions.ExecuteNonQueryAsync(cancellationToken);
+                }
+
+                await using (var delete = connection.CreateCommand())
+                {
+                    delete.Transaction = transaction;
+                    delete.CommandText = "DELETE FROM vault_characters WHERE character_id = $id";
+                    delete.Parameters.AddWithValue("$id", orphanId.ToString());
+                    await delete.ExecuteNonQueryAsync(cancellationToken);
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return orphanIds.Count;
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException)
+        {
+            return 0;
+        }
+        finally
+        {
+            this.gate.Release();
+        }
     }
 
     private static async Task<SqliteConnection> OpenAsync(string path, CancellationToken cancellationToken)
@@ -689,7 +858,8 @@ public sealed class CharacterVault
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL,
                 content_fingerprint TEXT NOT NULL,
-                required_pack_ids_json TEXT NOT NULL DEFAULT '[]'
+                required_pack_ids_json TEXT NOT NULL DEFAULT '[]',
+                provenance_json TEXT NOT NULL DEFAULT '{}'
             );
             CREATE TABLE IF NOT EXISTS vault_character_versions (
                 character_id TEXT NOT NULL,
@@ -707,6 +877,17 @@ public sealed class CharacterVault
             await using var alter = connection.CreateCommand();
             alter.CommandText = "ALTER TABLE vault_characters ADD COLUMN required_pack_ids_json TEXT NOT NULL DEFAULT '[]'";
             await alter.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch (SqliteException)
+        {
+            // Column already exists.
+        }
+
+        try
+        {
+            await using var alterProvenance = connection.CreateCommand();
+            alterProvenance.CommandText = "ALTER TABLE vault_characters ADD COLUMN provenance_json TEXT NOT NULL DEFAULT '{}'";
+            await alterProvenance.ExecuteNonQueryAsync(cancellationToken);
         }
         catch (SqliteException)
         {

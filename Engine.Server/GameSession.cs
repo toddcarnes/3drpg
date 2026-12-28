@@ -429,8 +429,17 @@ public sealed class GameSession : IAsyncDisposable
             HostPlayerId: this.HostPlayerId,
             WorldName: this.WorldName,
             Tag: tag,
-            MilestoneLeveling: this.MilestoneLeveling);
+            MilestoneLeveling: this.MilestoneLeveling,
+            LinkedVaultCharacterIds: CollectLinkedVaultCharacterIds(state));
     }
+
+    private static IReadOnlyList<Guid> CollectLinkedVaultCharacterIds(GameState state)
+        => state.Characters.Values
+            .Where(character => character.VaultCharacterId is not null)
+            .Select(character => character.VaultCharacterId!.Value)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToArray();
 
     private GameState ApplySnapshotDecorator(GameState state)
         => this.StateSnapshotDecorator is null ? state : this.StateSnapshotDecorator(state);

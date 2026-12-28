@@ -319,6 +319,69 @@ public sealed class PlaytestBatchTuiTests
         Assert.Contains(emptyLines, line => line.Contains("out of stock", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void VaultPresentationExperience_DistinguishesSameNameCopiesByCampaignStatusAndRecency()
+    {
+        var updatedTicks = new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc).Ticks;
+        var original = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 2,
+            CurrentVersion = 3,
+            UpdatedAtTicks = updatedTicks,
+            CampaignId = "endless-frontier",
+            CampaignName = "Endless Frontier (Generator Pack)",
+            WorldName = "Ashen Reach",
+            SourceSaveId = "save-a",
+            SourceSaveName = "Ashen Run",
+            IsLinked = true,
+        };
+        var branch = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 1,
+            CurrentVersion = 9,
+            UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-2).Ticks,
+            CampaignId = "watchtower-frontier",
+            CampaignName = "Watchtower Frontier Tutorial",
+            SourceSaveId = "deleted-save",
+            SourceSaveName = "Old Run",
+            OriginVaultCharacterId = original.VaultCharacterId,
+            IsBranch = true,
+            IsOrphaned = true,
+            IsLinked = false,
+        };
+        var standalone = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 1,
+            CurrentVersion = 1,
+            UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-5).Ticks,
+        };
+
+        Assert.Equal("Ashen Reach (Endless Frontier (Generator Pack))", VaultPresentationExperience.FormatCampaignWorld(original));
+        Assert.Equal("Watchtower Frontier Tutorial", VaultPresentationExperience.FormatCampaignWorld(branch));
+        Assert.Equal("Standalone", VaultPresentationExperience.FormatCampaignWorld(standalone));
+        Assert.Equal("Linked", VaultPresentationExperience.FormatStatus(original));
+        Assert.Equal("Orphaned", VaultPresentationExperience.FormatStatus(branch));
+        Assert.Equal("Vault", VaultPresentationExperience.FormatStatus(standalone));
+        var expectedUpdated = new DateTime(updatedTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expectedUpdated, VaultPresentationExperience.FormatUpdated(original));
+        var label = VaultPresentationExperience.BuildPromptLabel(branch);
+        Assert.Contains("Fili Greywatch", label, StringComparison.Ordinal);
+        Assert.Contains("Watchtower Frontier Tutorial", label, StringComparison.Ordinal);
+        Assert.Contains("Orphaned", label, StringComparison.Ordinal);
+    }
+
     private static ConsoleKeyInfo Key(char keyChar, ConsoleKey key, bool shift = false)
         => new(keyChar, key, shift, alt: false, control: false);
 

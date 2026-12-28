@@ -2819,7 +2819,7 @@ Metadata stored alongside a save file/slot.
 
 ### Constructors
 
-#### `public SaveMetadata(string SaveId, string DisplayName, DateTime CreatedAt, DateTime UpdatedAt, long ElapsedSeconds, Guid GameId, string? SceneId, string PartySummary, string ContentFingerprint, int SchemaVersion, bool Corrupt, bool Recovered, bool NeedsMigration, string? CampaignId, string? CampaignVersion, string? CampaignHash, IReadOnlyList<string>? ModPackIds, string? WorldgenThemeId, ulong? WorldSeed, string? WorldgenPresetId, Guid? HostPlayerId, string? WorldName, bool LastSaveWasAutosave, string? Tag, bool MilestoneLeveling)`
+#### `public SaveMetadata(string SaveId, string DisplayName, DateTime CreatedAt, DateTime UpdatedAt, long ElapsedSeconds, Guid GameId, string? SceneId, string PartySummary, string ContentFingerprint, int SchemaVersion, bool Corrupt, bool Recovered, bool NeedsMigration, string? CampaignId, string? CampaignVersion, string? CampaignHash, IReadOnlyList<string>? ModPackIds, string? WorldgenThemeId, ulong? WorldSeed, string? WorldgenPresetId, Guid? HostPlayerId, string? WorldName, bool LastSaveWasAutosave, string? Tag, bool MilestoneLeveling, IReadOnlyList<Guid>? LinkedVaultCharacterIds)`
 
 Metadata stored alongside a save file/slot.
 
@@ -2850,6 +2850,7 @@ Metadata stored alongside a save file/slot.
 - `LastSaveWasAutosave` (`bool`): Whether the last write to the slot was an autosave.
 - `Tag` (`string?`): Optional player tag/label for the slot.
 - `MilestoneLeveling` (`bool`): Whether host-awarded milestone leveling was enabled for the saved session.
+- `LinkedVaultCharacterIds` (`IReadOnlyList<Guid>?`): Optional Character Vault ids linked by campaign characters in this save.
 
 ### Properties
 
@@ -2896,6 +2897,10 @@ Optional host player id.
 #### `public bool LastSaveWasAutosave { get; init; }`
 
 Whether the last write to the slot was an autosave.
+
+#### `public IReadOnlyList<Guid>? LinkedVaultCharacterIds { get; init; }`
+
+Optional Character Vault ids linked by campaign characters in this save.
 
 #### `public bool MilestoneLeveling { get; init; }`
 

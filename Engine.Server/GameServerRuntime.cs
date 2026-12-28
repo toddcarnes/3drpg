@@ -155,7 +155,7 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
     private readonly ConcurrentDictionary<Guid, List<SessionLogEntry>> sessionLogs = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> vaultSyncLocks = new();
-    private readonly ConcurrentDictionary<(Guid GameId, Guid CharacterId), string> vaultSyncSignatures = new();
+    private readonly ConcurrentDictionary<(Guid GameId, Guid CharacterId), VaultSyncCacheEntry> vaultSyncSignatures = new();
     private readonly ConcurrentDictionary<Guid, Guid> loggedCombatIds = new();
     private readonly object sessionLogLock = new();
     private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
@@ -1578,7 +1578,7 @@ public sealed class GameServerRuntime
                         characterId,
                         repaired,
                         vaultCheck.Summary.CurrentVersion,
-                        cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
 
                 // Validate Vault character against the lobby's active Campaign & Mod stack.
@@ -1667,7 +1667,7 @@ public sealed class GameServerRuntime
                         request.VaultCharacterId,
                         repaired,
                         baseVersion,
-                        cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
             }
 
@@ -1741,7 +1741,7 @@ public sealed class GameServerRuntime
                     request.VaultCharacterId,
                     result.Character,
                     entry.BaseVersion,
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
                 if (!sync.Success)
                 {
                     return Error("vault_sync_failed", sync.Error ?? "Failed to save repaired character.");
@@ -6946,11 +6946,105 @@ public sealed class GameServerRuntime
     private async Task<object> HandleListVaultAsync(ListVaultCharactersRequest request, CancellationToken cancellationToken)
     {
         var summaries = await this.Vault.ListAsync(request.PlayerId, cancellationToken);
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var linksByVaultId = new Dictionary<Guid, List<SaveMetadata>>();
+        foreach (var save in saves)
+        {
+            foreach (var vaultId in save.LinkedVaultCharacterIds ?? Array.Empty<Guid>())
+            {
+                if (!linksByVaultId.TryGetValue(vaultId, out var linkedSaves))
+                {
+                    linkedSaves = new List<SaveMetadata>();
+                    linksByVaultId[vaultId] = linkedSaves;
+                }
+
+                linkedSaves.Add(save);
+            }
+        }
+
         return new VaultListResponse
         {
             PlayerId = request.PlayerId,
-            Characters = summaries.Select(ToVaultSummaryMessage).ToArray(),
+            Characters = summaries
+                .Select(summary => this.ToVaultSummaryMessage(
+                    summary,
+                    linksByVaultId.TryGetValue(summary.VaultCharacterId, out var linked) ? linked : Array.Empty<SaveMetadata>()))
+                .ToArray(),
         };
+    }
+
+    private static IReadOnlyList<Guid> CollectLinkedVaultCharacterIds(GameState state)
+        => state.Characters.Values
+            .Where(character => character.VaultCharacterId is not null)
+            .Select(character => character.VaultCharacterId!.Value)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToArray();
+
+    private string? ResolveCampaignDisplayName(string? campaignId)
+    {
+        if (string.IsNullOrWhiteSpace(campaignId))
+        {
+            return null;
+        }
+
+        var pack = this.PackRegistry.GetPack(campaignId);
+        return pack?.Manifest.Name ?? campaignId;
+    }
+
+    private VaultCharacterProvenance BuildVaultProvenance(GameSession session)
+        => new(
+            CampaignId: string.IsNullOrWhiteSpace(session.CampaignId) ? null : session.CampaignId,
+            CampaignName: ResolveCampaignDisplayName(session.CampaignId),
+            WorldName: string.IsNullOrWhiteSpace(session.WorldName) ? null : session.WorldName,
+            SourceSaveId: string.IsNullOrWhiteSpace(session.SaveId) ? null : session.SaveId,
+            SourceSaveName: string.IsNullOrWhiteSpace(session.DisplayName) ? null : session.DisplayName);
+
+    private VaultCharacterSummaryMessage ToVaultSummaryMessage(
+        VaultCharacterSummary summary,
+        IReadOnlyList<SaveMetadata> linkedSaves)
+    {
+        var primarySave = linkedSaves.OrderByDescending(save => save.UpdatedAt).FirstOrDefault();
+        var provenance = summary.Provenance;
+        var campaignId = primarySave?.CampaignId ?? provenance?.CampaignId;
+        var campaignName = ResolveCampaignDisplayName(campaignId) ?? provenance?.CampaignName;
+        var worldName = primarySave?.WorldName ?? provenance?.WorldName;
+        var sourceSaveId = primarySave?.SaveId ?? provenance?.SourceSaveId;
+        var sourceSaveName = primarySave?.DisplayName ?? provenance?.SourceSaveName;
+        var isBranch = provenance?.IsBranch == true;
+        var isLinked = linkedSaves.Count > 0;
+        return new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = summary.VaultCharacterId,
+            OwnerPlayerId = summary.OwnerPlayerId,
+            Name = summary.Name,
+            ClassId = summary.ClassId,
+            SpeciesId = summary.SpeciesId,
+            Level = summary.Level,
+            CurrentVersion = summary.CurrentVersion,
+            CreatedAtTicks = summary.CreatedAtUtc.Ticks,
+            UpdatedAtTicks = summary.UpdatedAtUtc.Ticks,
+            CampaignId = campaignId,
+            CampaignName = campaignName,
+            WorldName = worldName,
+            SourceSaveId = sourceSaveId,
+            SourceSaveName = sourceSaveName,
+            OriginVaultCharacterId = provenance?.OriginVaultCharacterId,
+            IsBranch = isBranch,
+            IsOrphaned = isBranch && !isLinked,
+            IsLinked = isLinked,
+        };
+    }
+
+    private async Task<int> CleanupOrphanedVaultBranchesAsync(CancellationToken cancellationToken)
+    {
+        var remainingSaves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var saveIds = remainingSaves.Select(save => save.SaveId).ToArray();
+        var linkedVaultIds = remainingSaves
+            .SelectMany(save => save.LinkedVaultCharacterIds ?? Array.Empty<Guid>())
+            .Distinct()
+            .ToArray();
+        return await this.Vault.DeleteOrphanedBranchesAsync(saveIds, linkedVaultIds, cancellationToken);
     }
 
     private async Task<object> HandleDeleteVaultAsync(DeleteVaultCharacterRequest request, CancellationToken cancellationToken)
@@ -7257,20 +7351,6 @@ public sealed class GameServerRuntime
             RecentChat = recentChat,
         };
     }
-
-    private static VaultCharacterSummaryMessage ToVaultSummaryMessage(VaultCharacterSummary summary)
-        => new()
-        {
-            VaultCharacterId = summary.VaultCharacterId,
-            OwnerPlayerId = summary.OwnerPlayerId,
-            Name = summary.Name,
-            ClassId = summary.ClassId,
-            SpeciesId = summary.SpeciesId,
-            Level = summary.Level,
-            CurrentVersion = summary.CurrentVersion,
-            CreatedAtTicks = summary.CreatedAtUtc.Ticks,
-            UpdatedAtTicks = summary.UpdatedAtUtc.Ticks,
-        };
 
     private object HandleExplorationRecoverStable(ExplorationRecoverStableRequest request)
     {
@@ -10858,6 +10938,7 @@ public sealed class GameServerRuntime
             return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
         }
 
+        await this.CleanupOrphanedVaultBranchesAsync(cancellationToken);
         return await this.HandleListSavesAsync(new ListSavesRequest { PlayerId = request.PlayerId }, cancellationToken);
     }
 
@@ -10899,6 +10980,11 @@ public sealed class GameServerRuntime
             {
                 deleted++;
             }
+        }
+
+        if (deleted > 0)
+        {
+            await this.CleanupOrphanedVaultBranchesAsync(cancellationToken);
         }
 
         var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
@@ -11330,6 +11416,7 @@ public sealed class GameServerRuntime
                 request.VaultCharacterId,
                 character,
                 baseVersion,
+                this.BuildVaultProvenance(session),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
@@ -11360,7 +11447,10 @@ public sealed class GameServerRuntime
         var signature = Convert.ToHexString(SHA256.HashData(SaveCodec.SerializeCharacter(
             character with { VaultCharacterId = null, VaultBaseVersion = null },
             contentFingerprint)));
-        this.vaultSyncSignatures[(state.GameId, character.Id)] = signature;
+        this.vaultSyncSignatures[(state.GameId, character.Id)] = new VaultSyncCacheEntry(
+            signature,
+            updated.VaultCharacterId ?? request.VaultCharacterId,
+            updated.VaultBaseVersion ?? baseVersion);
 
         if (sync.BranchCreated)
         {
@@ -11403,21 +11493,70 @@ public sealed class GameServerRuntime
 
     private async Task SyncSessionVaultCharactersCoreAsync(GameSession session, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<Guid, Character> snapshot;
         GameState stateSnapshot;
         try
         {
             stateSnapshot = session.State;
-            snapshot = stateSnapshot.Characters;
         }
         catch (ObjectDisposedException)
         {
             return;
         }
 
+        var updatedState = await this.SyncVaultCharactersStateCoreAsync(session, stateSnapshot, cancellationToken);
+        if (ReferenceEquals(updatedState, stateSnapshot))
+        {
+            return;
+        }
+
+        this.ApplyVaultLinkUpdatesToSession(session, stateSnapshot, updatedState);
+    }
+
+    private sealed record VaultSyncCacheEntry(string Signature, Guid VaultCharacterId, int VaultBaseVersion);
+
+    private async Task<GameState> SyncVaultCharactersForPreSaveAsync(
+        GameSession session,
+        GameState state,
+        CancellationToken cancellationToken)
+    {
+        var gate = this.vaultSyncLocks.GetOrAdd(state.GameId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            IReadOnlyDictionary<Guid, Character>? currentCharacters = null;
+            try
+            {
+                currentCharacters = session.State.Characters;
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
+            var updatedState = await this.SyncVaultCharactersStateCoreAsync(session, state, cancellationToken, currentCharacters);
+            if (!ReferenceEquals(updatedState, state))
+            {
+                this.ApplyVaultLinkUpdatesToSession(session, state, updatedState);
+            }
+
+            return updatedState;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<GameState> SyncVaultCharactersStateCoreAsync(
+        GameSession session,
+        GameState stateSnapshot,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, Character>? currentCharacters = null)
+    {
+        var snapshot = stateSnapshot.Characters;
         var updatedCharacters = new Dictionary<Guid, Character>(snapshot);
         var changed = false;
         var contentFingerprint = session.EffectiveContent?.Version.Hash ?? this.Content.Version.Hash;
+        var provenance = this.BuildVaultProvenance(session);
         foreach (var character in snapshot.Values)
         {
             if (character.VaultCharacterId is not { } vaultCharacterId)
@@ -11428,10 +11567,34 @@ public sealed class GameServerRuntime
             var signature = Convert.ToHexString(SHA256.HashData(SaveCodec.SerializeCharacter(
                 character with { VaultCharacterId = null, VaultBaseVersion = null },
                 contentFingerprint)));
-            var signatureKey = (stateSnapshot.GameId, character.Id);
-            if (this.vaultSyncSignatures.TryGetValue(signatureKey, out var lastSignature) &&
-                string.Equals(lastSignature, signature, StringComparison.Ordinal))
+            if (currentCharacters is not null &&
+                currentCharacters.TryGetValue(character.Id, out var currentCharacter))
             {
+                var currentSignature = Convert.ToHexString(SHA256.HashData(SaveCodec.SerializeCharacter(
+                    currentCharacter with { VaultCharacterId = null, VaultBaseVersion = null },
+                    contentFingerprint)));
+                if (!string.Equals(currentSignature, signature, StringComparison.Ordinal))
+                {
+                    // Pending snapshot is older than the live session state (for example a pre-combat
+                    // checkpoint). Do not sync stale content back to the vault or create a divergence branch.
+                    continue;
+                }
+            }
+            var signatureKey = (stateSnapshot.GameId, character.Id);
+            if (this.vaultSyncSignatures.TryGetValue(signatureKey, out var cached) &&
+                string.Equals(cached.Signature, signature, StringComparison.Ordinal))
+            {
+                if (character.VaultCharacterId != cached.VaultCharacterId ||
+                    character.VaultBaseVersion != cached.VaultBaseVersion)
+                {
+                    updatedCharacters[character.Id] = character with
+                    {
+                        VaultCharacterId = cached.VaultCharacterId,
+                        VaultBaseVersion = cached.VaultBaseVersion,
+                    };
+                    changed = true;
+                }
+
                 continue;
             }
 
@@ -11444,6 +11607,7 @@ public sealed class GameServerRuntime
                     vaultCharacterId,
                     character,
                     baseVersion,
+                    provenance,
                     cancellationToken);
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
@@ -11458,12 +11622,15 @@ public sealed class GameServerRuntime
                 continue;
             }
 
-            this.vaultSyncSignatures[signatureKey] = signature;
             var updated = character with
             {
                 VaultCharacterId = sync.BranchCreated && sync.Summary is not null ? sync.Summary.VaultCharacterId : vaultCharacterId,
                 VaultBaseVersion = sync.Version ?? sync.Summary?.CurrentVersion ?? baseVersion,
             };
+            this.vaultSyncSignatures[signatureKey] = new VaultSyncCacheEntry(
+                signature,
+                updated.VaultCharacterId!.Value,
+                updated.VaultBaseVersion!.Value);
             if (updated.VaultCharacterId != character.VaultCharacterId || updated.VaultBaseVersion != character.VaultBaseVersion)
             {
                 updatedCharacters[character.Id] = updated;
@@ -11476,20 +11643,22 @@ public sealed class GameServerRuntime
             }
         }
 
-        if (!changed)
-        {
-            return;
-        }
+        return changed ? stateSnapshot with { Characters = updatedCharacters } : stateSnapshot;
+    }
 
+    private void ApplyVaultLinkUpdatesToSession(GameSession session, GameState snapshotState, GameState updatedState)
+    {
         try
         {
             var latest = session.State;
             var latestCharacters = new Dictionary<Guid, Character>(latest.Characters);
-            foreach (var (characterId, updated) in updatedCharacters)
+            foreach (var (characterId, updated) in updatedState.Characters)
             {
-                if (snapshot.TryGetValue(characterId, out var before) &&
+                if (snapshotState.Characters.TryGetValue(characterId, out var before) &&
                     latestCharacters.TryGetValue(characterId, out var current) &&
-                    string.Equals(current.Name, before.Name, StringComparison.Ordinal))
+                    string.Equals(current.Name, before.Name, StringComparison.Ordinal) &&
+                    current.VaultCharacterId == before.VaultCharacterId &&
+                    current.VaultBaseVersion == before.VaultBaseVersion)
                 {
                     latestCharacters[characterId] = current with
                     {
@@ -11521,6 +11690,22 @@ public sealed class GameServerRuntime
     private void AttachRuntimePersistence(GameSession session)
     {
         this.AttachSessionEvents(session);
+        session.Autosave.PrepareAutoSaveAsync = async (state, metadata, cancellationToken) =>
+        {
+            try
+            {
+                var preparedState = await this.SyncVaultCharactersForPreSaveAsync(session, state, cancellationToken);
+                var preparedMetadata = metadata with
+                {
+                    LinkedVaultCharacterIds = CollectLinkedVaultCharacterIds(preparedState),
+                };
+                return new PreparedSave(preparedState, preparedMetadata);
+            }
+            catch (Exception)
+            {
+                return new PreparedSave(state, metadata);
+            }
+        };
         session.Autosave.AutosaveFinished += (result, meta) =>
         {
             if (result.Success)

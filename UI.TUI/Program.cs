@@ -14717,7 +14717,14 @@ internal sealed class TuiApplication
 
             this.RenderVault(vault.Characters);
             this.RenderPendingNotice();
-            var choice = Choose("Character Vault", new[] { "Create Character", "Audit / Repair Character", "Delete Character", "Back" });
+            var menuChoices = new List<string> { "Create Character", "Audit / Repair Character", "Delete Character" };
+            if (vault.Characters.Any(character => character.IsOrphaned))
+            {
+                menuChoices.Add("Delete Orphaned Branches");
+            }
+
+            menuChoices.Add("Back");
+            var choice = Choose("Character Vault", menuChoices.ToArray());
             if (choice == "Back")
             {
                 return;
@@ -14738,6 +14745,31 @@ internal sealed class TuiApplication
             {
                 var toRepair = this.PromptVaultCharacter(vault.Characters, "Choose vault character to audit/repair");
                 await this.RepairVaultCharacterAsync(toRepair.VaultCharacterId);
+                continue;
+            }
+
+            if (choice == "Delete Orphaned Branches")
+            {
+                var orphans = vault.Characters.Where(character => character.IsOrphaned).ToArray();
+                if (orphans.Length > 0 && Confirm($"Delete {orphans.Length} orphaned vault branch(es) with no remaining save?"))
+                {
+                    var deletedCount = 0;
+                    foreach (var orphan in orphans)
+                    {
+                        var deletedEvent = await this.client.SendAsync(new DeleteVaultCharacterRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            VaultCharacterId = orphan.VaultCharacterId,
+                        });
+                        if (deletedEvent is VaultCharacterDeletedEvent deletedBranch && deletedBranch.Deleted)
+                        {
+                            deletedCount++;
+                        }
+                    }
+
+                    this.pendingNotice = $"[green]Deleted {deletedCount} orphaned vault branch(es).[/]";
+                }
+
                 continue;
             }
 
@@ -15562,7 +15594,7 @@ internal sealed class TuiApplication
 
     private VaultCharacterSummaryMessage PromptVaultCharacter(VaultCharacterSummaryMessage[] characters, string title)
     {
-        var labels = characters.Select(c => $"{c.Name} (L{c.Level} {c.ClassId})").ToArray();
+        var labels = characters.Select(VaultPresentationExperience.BuildPromptLabel).ToArray();
         var index = ChooseIndex(title, labels);
         return characters[index];
     }
@@ -15576,13 +15608,30 @@ internal sealed class TuiApplication
             return;
         }
 
-        var table = new Table().AddColumn("Name").AddColumn("Class").AddColumn("Species").AddColumn("Level").AddColumn("Version");
+        var table = new Table()
+            .AddColumn("Name")
+            .AddColumn("Class")
+            .AddColumn("Species")
+            .AddColumn("Level")
+            .AddColumn("Campaign / World")
+            .AddColumn("Updated")
+            .AddColumn("Status")
+            .AddColumn("Version");
         foreach (var character in characters)
         {
-            table.AddRow(Markup.Escape(character.Name), Markup.Escape(character.ClassId), Markup.Escape(character.SpeciesId), character.Level.ToString(CultureInfo.InvariantCulture), character.CurrentVersion.ToString(CultureInfo.InvariantCulture));
+            table.AddRow(
+                Markup.Escape(character.Name),
+                Markup.Escape(character.ClassId),
+                Markup.Escape(character.SpeciesId),
+                character.Level.ToString(CultureInfo.InvariantCulture),
+                Markup.Escape(VaultPresentationExperience.FormatCampaignWorld(character)),
+                Markup.Escape(VaultPresentationExperience.FormatUpdated(character)),
+                Markup.Escape(VaultPresentationExperience.FormatStatus(character)),
+                character.CurrentVersion.ToString(CultureInfo.InvariantCulture));
         }
 
         AnsiConsole.Write(table);
+        AnsiConsole.MarkupLine("[grey]Sorted by most recently updated. Version is per vault copy/branch; branches are created only when progress diverges.[/]");
     }
 
     private void RenderLobby(LobbyStateMessage lobby, IReadOnlyList<ContentPackSummaryMessage>? installedPacks = null)

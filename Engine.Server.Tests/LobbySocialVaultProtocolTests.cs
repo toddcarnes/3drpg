@@ -142,8 +142,26 @@ public sealed class LobbySocialVaultProtocolTests
             CurrentVersion = 2,
             CreatedAtTicks = 10,
             UpdatedAtTicks = 20,
+            CampaignId = "watchtower-frontier",
+            CampaignName = "Watchtower Frontier Tutorial",
+            WorldName = "Test World",
+            SourceSaveId = "save-a",
+            SourceSaveName = "Save A",
+            OriginVaultCharacterId = vaultId,
+            IsBranch = true,
+            IsOrphaned = false,
+            IsLinked = true,
         });
         Assert.Equal(vaultId, summary.VaultCharacterId);
+        Assert.Equal("watchtower-frontier", summary.CampaignId);
+        Assert.Equal("Watchtower Frontier Tutorial", summary.CampaignName);
+        Assert.Equal("Test World", summary.WorldName);
+        Assert.Equal("save-a", summary.SourceSaveId);
+        Assert.Equal("Save A", summary.SourceSaveName);
+        Assert.Equal(vaultId, summary.OriginVaultCharacterId);
+        Assert.True(summary.IsBranch);
+        Assert.False(summary.IsOrphaned);
+        Assert.True(summary.IsLinked);
         var list = RoundTrip(new VaultListResponse { PlayerId = playerId, Characters = new[] { summary } });
         Assert.Single(list.Characters);
         Assert.Equal(playerId, RoundTrip(new ListVaultCharactersRequest { PlayerId = playerId }).PlayerId);

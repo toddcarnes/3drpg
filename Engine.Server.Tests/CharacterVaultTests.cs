@@ -156,4 +156,47 @@ public sealed class CharacterVaultTests : IDisposable
 
         Assert.Equal(VaultErrorCode.Forbidden, (await this.vault.ImportToCampaignAsync(Guid.NewGuid(), original.Id, Guid.NewGuid())).Code);
     }
+
+    [Fact]
+    public async Task ProvenanceAndOrphanCleanup_DeleteOnlyUnreferencedBranches()
+    {
+        var owner = Guid.NewGuid();
+        var original = CreateCharacter(owner);
+        await this.vault.CreateAsync(owner, original);
+        var campaignCopy = (await this.vault.ImportToCampaignAsync(owner, original.Id, Guid.NewGuid())).Character!;
+        var provenance = new VaultCharacterProvenance(
+            CampaignId: "watchtower-frontier",
+            CampaignName: "Watchtower Frontier Tutorial",
+            WorldName: "Test World",
+            SourceSaveId: "save-a",
+            SourceSaveName: "Save A");
+
+        var fastForward = await this.vault.SyncFromCampaignAsync(owner, original.Id, campaignCopy with { CurrentHp = 8 }, 1, provenance);
+        Assert.True(fastForward.Success, fastForward.Error);
+        Assert.False(fastForward.BranchCreated);
+        Assert.False(fastForward.Summary!.Provenance?.IsBranch ?? false);
+        Assert.Equal("save-a", fastForward.Summary.Provenance?.SourceSaveId);
+
+        var branch = await this.vault.SyncFromCampaignAsync(owner, original.Id, campaignCopy with { CurrentHp = 3 }, baseVersion: 1, provenance: provenance);
+        Assert.True(branch.Success, branch.Error);
+        Assert.True(branch.BranchCreated);
+        var branchId = branch.Summary!.VaultCharacterId;
+        Assert.True(branch.Summary.Provenance!.IsBranch);
+        Assert.Equal(original.Id, branch.Summary.Provenance.OriginVaultCharacterId);
+        Assert.Equal("watchtower-frontier", branch.Summary.Provenance.CampaignId);
+        Assert.Equal("save-a", branch.Summary.Provenance.SourceSaveId);
+
+        // Branch is still linked by its source save (save-a exists), so cleanup must keep it.
+        var kept = await this.vault.DeleteOrphanedBranchesAsync(new[] { "save-a", "save-b" }, new[] { branchId });
+        Assert.Equal(0, kept);
+        Assert.Equal(2, (await this.vault.ListAsync(owner)).Count);
+
+        // Unreferenced branch whose source save is gone is deleted; original/standalone rows remain.
+        var deleted = await this.vault.DeleteOrphanedBranchesAsync(new[] { "other-save" }, new[] { original.Id });
+        Assert.Equal(1, deleted);
+        var remaining = await this.vault.ListAsync(owner);
+        var onlyOriginal = Assert.Single(remaining);
+        Assert.Equal(original.Id, onlyOriginal.VaultCharacterId);
+        Assert.False(onlyOriginal.Provenance?.IsBranch ?? false);
+    }
 }

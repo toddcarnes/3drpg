@@ -39,6 +39,7 @@ using MessagePack;
 /// <param name="LastSaveWasAutosave">Whether the last write to the slot was an autosave.</param>
 /// <param name="Tag">Optional player tag/label for the slot.</param>
 /// <param name="MilestoneLeveling">Whether host-awarded milestone leveling was enabled for the saved session.</param>
+/// <param name="LinkedVaultCharacterIds">Optional Character Vault ids linked by campaign characters in this save.</param>
 public sealed record SaveMetadata(
     string SaveId,
     string DisplayName,
@@ -64,7 +65,8 @@ public sealed record SaveMetadata(
     string? WorldName = null,
     bool LastSaveWasAutosave = false,
     string? Tag = null,
-    bool MilestoneLeveling = false);
+    bool MilestoneLeveling = false,
+    IReadOnlyList<Guid>? LinkedVaultCharacterIds = null);
 
 /// <summary>Upcaster migrating a snapshot DTO from an older schema version to a newer one.</summary>
 public interface ISaveUpcaster

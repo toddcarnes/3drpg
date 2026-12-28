@@ -819,6 +819,42 @@ public sealed class VaultCharacterSummaryMessage
     /// <summary>Gets or sets update UTC ticks.</summary>
     [Key(8)]
     public long UpdatedAtTicks { get; set; }
+
+    /// <summary>Gets or sets campaign pack id associated with this vault copy.</summary>
+    [Key(9)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets human-readable campaign name associated with this vault copy.</summary>
+    [Key(10)]
+    public string? CampaignName { get; set; }
+
+    /// <summary>Gets or sets optional player-facing procedural world name.</summary>
+    [Key(11)]
+    public string? WorldName { get; set; }
+
+    /// <summary>Gets or sets most recent source save slot id that synced this copy.</summary>
+    [Key(12)]
+    public string? SourceSaveId { get; set; }
+
+    /// <summary>Gets or sets most recent source save display name.</summary>
+    [Key(13)]
+    public string? SourceSaveName { get; set; }
+
+    /// <summary>Gets or sets original vault character id when this row is a divergence branch.</summary>
+    [Key(14)]
+    public Guid? OriginVaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets whether this row is a divergence branch copy.</summary>
+    [Key(15)]
+    public bool IsBranch { get; set; }
+
+    /// <summary>Gets or sets whether this branch is orphaned with no existing save link.</summary>
+    [Key(16)]
+    public bool IsOrphaned { get; set; }
+
+    /// <summary>Gets or sets whether this vault copy is referenced by an existing campaign save.</summary>
+    [Key(17)]
+    public bool IsLinked { get; set; }
 }
 
 /// <summary>Request listing a player's vault characters.</summary>

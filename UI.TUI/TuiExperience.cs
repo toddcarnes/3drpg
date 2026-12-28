@@ -5,6 +5,7 @@
 
 namespace UI.TUI;
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Engine.Protocol;
 using Spectre.Console;
@@ -338,5 +339,82 @@ internal static class TuiOnboardingText
         lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)} | Door: {bindings.FormatKey(KeyActions.DoorInteraction)} | Travel: {bindings.FormatKey(KeyActions.TravelExit)} | Help: {bindings.FormatKey(KeyActions.Help)} or F1");
         lines.Add("In combat: Space/Enter attacks, Z casts, X opens Combat Actions, E ends your turn, H shows tactical preview.");
         return lines;
+    }
+}
+
+/// <summary>Presentation helpers for Character Vault summaries and selection labels.</summary>
+internal static class VaultPresentationExperience
+{
+    /// <summary>Formats the campaign/world provenance label for a vault character row.</summary>
+    /// <param name="character">Vault character summary.</param>
+    /// <returns>Campaign/world label, or Standalone when unlinked.</returns>
+    public static string FormatCampaignWorld(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var campaign = string.IsNullOrWhiteSpace(character.CampaignName) ? null : character.CampaignName!.Trim();
+        var world = string.IsNullOrWhiteSpace(character.WorldName) ? null : character.WorldName!.Trim();
+        if (!string.IsNullOrWhiteSpace(world) && !string.IsNullOrWhiteSpace(campaign) &&
+            !string.Equals(world, campaign, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{world} ({campaign})";
+        }
+
+        if (!string.IsNullOrWhiteSpace(world))
+        {
+            return world;
+        }
+
+        if (!string.IsNullOrWhiteSpace(campaign))
+        {
+            return campaign;
+        }
+
+        if (!string.IsNullOrWhiteSpace(character.SourceSaveName))
+        {
+            return character.SourceSaveName!.Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(character.CampaignId) ? "Standalone" : character.CampaignId!;
+    }
+
+    /// <summary>Formats the vault row status (Orphaned, Branch, Linked, or Vault).</summary>
+    /// <param name="character">Vault character summary.</param>
+    /// <returns>Status label.</returns>
+    public static string FormatStatus(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (character.IsOrphaned)
+        {
+            return "Orphaned";
+        }
+
+        if (character.IsBranch)
+        {
+            return "Branch";
+        }
+
+        return character.IsLinked ? "Linked" : "Vault";
+    }
+
+    /// <summary>Formats the last-updated UTC ticks in local time.</summary>
+    /// <param name="character">Vault character summary.</param>
+    /// <returns>Local timestamp label, or a dash when unavailable.</returns>
+    public static string FormatUpdated(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return character.UpdatedAtTicks <= 0
+            ? "-"
+            : new DateTime(character.UpdatedAtTicks, DateTimeKind.Utc)
+                .ToLocalTime()
+                .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Builds a selection label that distinguishes same-name vault copies.</summary>
+    /// <param name="character">Vault character summary.</param>
+    /// <returns>Selection label.</returns>
+    public static string BuildPromptLabel(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return $"{character.Name} (L{character.Level} {character.ClassId}) | {FormatCampaignWorld(character)} | {FormatStatus(character)} | {FormatUpdated(character)}";
     }
 }

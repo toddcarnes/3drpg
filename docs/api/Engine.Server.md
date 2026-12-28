@@ -45,6 +45,7 @@ Generated from XML documentation in `Engine.Server.xml`. Do not edit by hand.
 - [`SocialService`](#socialservice) - public sealed class
 - [`StoragePathSettings`](#storagepathsettings) - public sealed class
 - [`TcpGameServer`](#tcpgameserver) - public sealed class
+- [`VaultCharacterProvenance`](#vaultcharacterprovenance) - public sealed record
 - [`VaultCharacterSummary`](#vaultcharactersummary) - public sealed record
 - [`VaultErrorCode`](#vaulterrorcode) - enum
 - [`VaultOperationResult`](#vaultoperationresult) - public sealed record
@@ -402,6 +403,18 @@ Deletes a vault character and all of its versions for its owner.
 
 **Returns:** True when deleted.
 
+#### `public Task<int> DeleteOrphanedBranchesAsync(IReadOnlyCollection<string> existingSaveIds, IReadOnlyCollection<Guid> linkedVaultCharacterIds, CancellationToken cancellationToken)`
+
+Deletes divergence-branch vault rows whose source save no longer exists and that are not linked by any existing save. Original/standalone vault characters and rows with unknown provenance are never deleted.
+
+**Parameters:**
+
+- `existingSaveIds` (`IReadOnlyCollection<string>`): All remaining campaign save slot ids.
+- `linkedVaultCharacterIds` (`IReadOnlyCollection<Guid>`): Vault character ids still referenced by remaining saves.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Number of orphaned branch rows deleted.
+
 #### `public Task<VaultOperationResult> GetAsync(Guid ownerPlayerId, Guid vaultCharacterId, int? version, CancellationToken cancellationToken)`
 
 Gets a vault character snapshot (current or specific version) for its owner.
@@ -463,7 +476,7 @@ Records non-base pack ids required by a Vault character.
 
 **Returns:** A task representing the update.
 
-#### `public Task<VaultOperationResult> SyncFromCampaignAsync(Guid ownerPlayerId, Guid vaultCharacterId, Character updatedCharacter, int baseVersion, CancellationToken cancellationToken)`
+#### `public Task<VaultOperationResult> SyncFromCampaignAsync(Guid ownerPlayerId, Guid vaultCharacterId, Character updatedCharacter, int baseVersion, VaultCharacterProvenance? provenance, CancellationToken cancellationToken)`
 
 Syncs campaign-local changes back to the vault with version checks: fast-forwards when base version matches current, otherwise creates a new vault branch/copy.
 
@@ -473,6 +486,7 @@ Syncs campaign-local changes back to the vault with version checks: fast-forward
 - `vaultCharacterId` (`Guid`): Linked vault character id.
 - `updatedCharacter` (`Character`): Updated campaign-local character.
 - `baseVersion` (`int`): Vault version the campaign copy was based on.
+- `provenance` (`VaultCharacterProvenance?`): Optional campaign/save provenance to record on the vault copy.
 - `cancellationToken` (`CancellationToken`): Cancellation token.
 
 **Returns:** Sync result; BranchCreated true when divergence created a new vault copy.
@@ -3653,6 +3667,60 @@ Starts listening for TCP connections.
 
 Raised when the server's idle shutdown timeout elapses after the last client disconnects.
 
+## `VaultCharacterProvenance`
+
+- **Assembly:** `Engine.Server`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<VaultCharacterProvenance>`
+
+Optional provenance metadata describing where a vault character copy came from.
+
+### Constructors
+
+#### `public VaultCharacterProvenance(string? CampaignId, string? CampaignName, string? WorldName, string? SourceSaveId, string? SourceSaveName, Guid? OriginVaultCharacterId, bool IsBranch)`
+
+Optional provenance metadata describing where a vault character copy came from.
+
+**Parameters:**
+
+- `CampaignId` (`string?`): Campaign pack id associated with the copy.
+- `CampaignName` (`string?`): Human-readable campaign name associated with the copy.
+- `WorldName` (`string?`): Optional player-facing procedural world name.
+- `SourceSaveId` (`string?`): Most recent campaign save slot id that synced this copy.
+- `SourceSaveName` (`string?`): Most recent campaign save display name.
+- `OriginVaultCharacterId` (`Guid?`): Original vault character id when this row was created as a divergence branch.
+- `IsBranch` (`bool`): Whether this row was created as a divergence branch/copy.
+
+### Properties
+
+#### `public string? CampaignId { get; init; }`
+
+Campaign pack id associated with the copy.
+
+#### `public string? CampaignName { get; init; }`
+
+Human-readable campaign name associated with the copy.
+
+#### `public bool IsBranch { get; init; }`
+
+Whether this row was created as a divergence branch/copy.
+
+#### `public Guid? OriginVaultCharacterId { get; init; }`
+
+Original vault character id when this row was created as a divergence branch.
+
+#### `public string? SourceSaveId { get; init; }`
+
+Most recent campaign save slot id that synced this copy.
+
+#### `public string? SourceSaveName { get; init; }`
+
+Most recent campaign save display name.
+
+#### `public string? WorldName { get; init; }`
+
+Optional player-facing procedural world name.
+
 ## `VaultCharacterSummary`
 
 - **Assembly:** `Engine.Server`
@@ -3663,7 +3731,7 @@ Queryable vault character metadata.
 
 ### Constructors
 
-#### `public VaultCharacterSummary(Guid VaultCharacterId, Guid OwnerPlayerId, string Name, string ClassId, string SpeciesId, int Level, int CurrentVersion, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<string>? RequiredPackIds)`
+#### `public VaultCharacterSummary(Guid VaultCharacterId, Guid OwnerPlayerId, string Name, string ClassId, string SpeciesId, int Level, int CurrentVersion, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<string>? RequiredPackIds, VaultCharacterProvenance? Provenance)`
 
 Queryable vault character metadata.
 
@@ -3679,6 +3747,7 @@ Queryable vault character metadata.
 - `CreatedAtUtc` (`DateTime`): Creation UTC time.
 - `UpdatedAtUtc` (`DateTime`): Update UTC time.
 - `RequiredPackIds` (`IReadOnlyList<string>?`): Optional non-base Content Pack ids required by this character.
+- `Provenance` (`VaultCharacterProvenance?`): Optional campaign/branch provenance metadata.
 
 ### Properties
 
@@ -3705,6 +3774,10 @@ Character name.
 #### `public Guid OwnerPlayerId { get; init; }`
 
 Owning player id.
+
+#### `public VaultCharacterProvenance? Provenance { get; init; }`
+
+Optional campaign/branch provenance metadata.
 
 #### `public IReadOnlyList<string>? RequiredPackIds { get; init; }`
 
