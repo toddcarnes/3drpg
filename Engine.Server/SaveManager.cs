@@ -647,6 +647,88 @@ public sealed class SaveManager : ISaveManager
     }
 
     /// <summary>
+    /// Detaches a deleted Vault character link from a save slot's latest snapshot and metadata.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="vaultCharacterId">Vault character id to detach.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when the save was updated or did not reference the vault id.</returns>
+    public async Task<bool> DetachVaultCharacterAsync(
+        string saveId,
+        Guid vaultCharacterId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return false;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            var envelope = await ReadLatestEnvelopeAsync(connection, null, 0, cancellationToken);
+            if (envelope is null)
+            {
+                return false;
+            }
+
+            SaveDecodeResult decoded;
+            try
+            {
+                decoded = SaveCodec.Decode(envelope, this.upcasters);
+            }
+            catch (InvalidDataException)
+            {
+                return false;
+            }
+
+            var characters = new Dictionary<Guid, Character>(decoded.State.Characters);
+            var changed = false;
+            foreach (var kvp in characters.ToArray())
+            {
+                if (kvp.Value.VaultCharacterId == vaultCharacterId)
+                {
+                    characters[kvp.Key] = kvp.Value with { VaultCharacterId = null, VaultBaseVersion = null };
+                    changed = true;
+                }
+            }
+
+            if (!changed)
+            {
+                return true;
+            }
+
+            var updatedState = decoded.State with { Characters = characters };
+            var updatedEnvelope = SaveCodec.Serialize(updatedState, decoded.Envelope.ContentFingerprint, this.compressSnapshots);
+            var linkedVaultIds = CollectLinkedVaultCharacterIds(updatedState);
+            var now = DateTime.UtcNow;
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            await InsertSnapshotAsync(connection, transaction, updatedEnvelope, now, isAutosave: false, cancellationToken);
+            await SetMetaAsync(connection, transaction, "updated_at", now.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(connection, transaction, "linked_vault_character_ids_json", JsonConvert.SerializeObject(linkedVaultIds), cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or InvalidOperationException)
+        {
+            return false;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
     /// Duplicates a save slot into a new slot file, copying the latest snapshot and metadata while
     /// marking the copy as manual and resetting its timestamps.
     /// </summary>

@@ -26,6 +26,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`CombatReadyRequest`](#combatreadyrequest) - public sealed class
 - [`CombatSpecialActionRequest`](#combatspecialactionrequest) - public sealed class
 - [`ContentPackSummaryMessage`](#contentpacksummarymessage) - public sealed class
+- [`CopyVaultCharacterRequest`](#copyvaultcharacterrequest) - public sealed class
 - [`CreateLobbyRequest`](#createlobbyrequest) - public sealed class
 - [`CreateProfileRequest`](#createprofilerequest) - public sealed class
 - [`CreateProfileResponse`](#createprofileresponse) - public sealed class
@@ -162,6 +163,8 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`ListOrphanedSavesRequest`](#listorphanedsavesrequest) - public sealed class
 - [`ListPendingFriendRequestsRequest`](#listpendingfriendrequestsrequest) - public sealed class
 - [`ListPublicLobbiesRequest`](#listpubliclobbiesrequest) - public sealed class
+- [`ListRecoverableVaultCharactersRequest`](#listrecoverablevaultcharactersrequest) - public sealed class
+- [`ListRecoverableVaultCharactersResponse`](#listrecoverablevaultcharactersresponse) - public sealed class
 - [`ListSavesRequest`](#listsavesrequest) - public sealed class
 - [`ListVaultCharactersRequest`](#listvaultcharactersrequest) - public sealed class
 - [`LoadGameRequest`](#loadgamerequest) - public sealed class
@@ -233,6 +236,8 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`QuestJournalResponse`](#questjournalresponse) - public sealed class
 - [`QuestLocationMessage`](#questlocationmessage) - public sealed class
 - [`QuestObjectiveMessage`](#questobjectivemessage) - public sealed class
+- [`RecoverVaultCharacterRequest`](#recovervaultcharacterrequest) - public sealed class
+- [`RecoverableVaultCharacterMessage`](#recoverablevaultcharactermessage) - public sealed class
 - [`RemoveFriendMessage`](#removefriendmessage) - public sealed class
 - [`RenameSaveRequest`](#renamesaverequest) - public sealed class
 - [`RespondFriendRequestMessage`](#respondfriendrequestmessage) - public sealed class
@@ -278,7 +283,9 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`UseToolRequest`](#usetoolrequest) - public sealed class
 - [`ValidateLoadOrderRequest`](#validateloadorderrequest) - public sealed class
 - [`ValidateLoadOrderResponse`](#validateloadorderresponse) - public sealed class
+- [`VaultCharacterCopiedEvent`](#vaultcharactercopiedevent) - public sealed class
 - [`VaultCharacterDeletedEvent`](#vaultcharacterdeletedevent) - public sealed class
+- [`VaultCharacterRecoveredEvent`](#vaultcharacterrecoveredevent) - public sealed class
 - [`VaultCharacterSummaryMessage`](#vaultcharactersummarymessage) - public sealed class
 - [`VaultCharacterSyncedEvent`](#vaultcharactersyncedevent) - public sealed class
 - [`VaultListResponse`](#vaultlistresponse) - public sealed class
@@ -1140,6 +1147,27 @@ Gets or sets worldgen presets declared by this generator/campaign pack.
 
 Gets or sets worldgen theme ids supported by this campaign.
 
+## `CopyVaultCharacterRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request creating an explicit independent copy of a vault character.
+
+### Constructors
+
+#### `public CopyVaultCharacterRequest()`
+
+### Properties
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
+#### `public Guid VaultCharacterId { get; set; }`
+
+Gets or sets source vault character id.
+
 ## `CreateLobbyRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -1885,6 +1913,10 @@ Request deleting a vault character.
 #### `public Guid PlayerId { get; set; }`
 
 Gets or sets owner player id.
+
+#### `public bool Unlink { get; set; }`
+
+Gets or sets whether linked campaign copies should be detached before deletion.
 
 #### `public Guid VaultCharacterId { get; set; }`
 
@@ -6634,6 +6666,44 @@ Request listing joinable public lobbies.
 
 Gets or sets requesting player id.
 
+## `ListRecoverableVaultCharactersRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request listing unlinked or missing-vault campaign characters that can be restored into the Vault.
+
+### Constructors
+
+#### `public ListRecoverableVaultCharactersRequest()`
+
+### Properties
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
+## `ListRecoverableVaultCharactersResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Response listing recoverable campaign characters.
+
+### Constructors
+
+#### `public ListRecoverableVaultCharactersResponse()`
+
+### Properties
+
+#### `public RecoverableVaultCharacterMessage[] Candidates { get; set; }`
+
+Gets or sets recoverable candidates.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
 ## `ListSavesRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -8917,7 +8987,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 6`
+#### `public const int Revision = 7`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 
@@ -9198,6 +9268,100 @@ Gets or sets whether optional.
 #### `public int RequiredCount { get; set; }`
 
 Gets or sets required count.
+
+## `RecoverVaultCharacterRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request restoring a campaign character into the Vault as a new master.
+
+### Constructors
+
+#### `public RecoverVaultCharacterRequest()`
+
+### Properties
+
+#### `public Guid CampaignCharacterId { get; set; }`
+
+Gets or sets campaign-local character id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
+#### `public string SourceId { get; set; }`
+
+Gets or sets source id (game id for sessions, save id for saves).
+
+#### `public string SourceKind { get; set; }`
+
+Gets or sets source kind (session or save).
+
+## `RecoverableVaultCharacterMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Recoverable campaign character candidate for Vault restoration.
+
+### Constructors
+
+#### `public RecoverableVaultCharacterMessage()`
+
+### Properties
+
+#### `public Guid CampaignCharacterId { get; set; }`
+
+Gets or sets campaign-local character id.
+
+#### `public string? CampaignId { get; set; }`
+
+Gets or sets campaign pack id.
+
+#### `public string? CampaignName { get; set; }`
+
+Gets or sets campaign name.
+
+#### `public string ClassId { get; set; }`
+
+Gets or sets class id.
+
+#### `public int Level { get; set; }`
+
+Gets or sets character level.
+
+#### `public string Name { get; set; }`
+
+Gets or sets character name.
+
+#### `public int? PreviousVaultBaseVersion { get; set; }`
+
+Gets or sets previous vault base version when present.
+
+#### `public Guid? PreviousVaultCharacterId { get; set; }`
+
+Gets or sets previous vault character id when present.
+
+#### `public string SourceId { get; set; }`
+
+Gets or sets source id (game id for sessions, save id for saves).
+
+#### `public string SourceKind { get; set; }`
+
+Gets or sets source kind (session or save).
+
+#### `public string SourceLabel { get; set; }`
+
+Gets or sets human-readable source label.
+
+#### `public string SpeciesId { get; set; }`
+
+Gets or sets species id.
+
+#### `public string? WorldName { get; set; }`
+
+Gets or sets optional world name.
 
 ## `RemoveFriendMessage`
 
@@ -10821,6 +10985,31 @@ Gets or sets whether the load order is valid.
 
 Gets or sets non-blocking override/conflict warnings.
 
+## `VaultCharacterCopiedEvent`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Event confirming a vault character copy was created.
+
+### Constructors
+
+#### `public VaultCharacterCopiedEvent()`
+
+### Properties
+
+#### `public VaultCharacterSummaryMessage Character { get; set; }`
+
+Gets or sets newly created vault character summary.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
+#### `public Guid SourceVaultCharacterId { get; set; }`
+
+Gets or sets source vault character id.
+
 ## `VaultCharacterDeletedEvent`
 
 - **Assembly:** `Engine.Protocol`
@@ -10842,9 +11031,46 @@ Gets or sets whether deletion succeeded.
 
 Gets or sets owner player id.
 
+#### `public int UnlinkedCampaignCopies { get; set; }`
+
+Gets or sets number of linked campaign copies detached before deletion.
+
 #### `public Guid VaultCharacterId { get; set; }`
 
 Gets or sets vault character id.
+
+## `VaultCharacterRecoveredEvent`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Event confirming a campaign character was restored into the Vault.
+
+### Constructors
+
+#### `public VaultCharacterRecoveredEvent()`
+
+### Properties
+
+#### `public Guid CampaignCharacterId { get; set; }`
+
+Gets or sets campaign-local character id that was re-linked.
+
+#### `public VaultCharacterSummaryMessage Character { get; set; }`
+
+Gets or sets restored vault character summary.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets owner player id.
+
+#### `public string SourceId { get; set; }`
+
+Gets or sets source id (game id for sessions, save id for saves).
+
+#### `public string SourceKind { get; set; }`
+
+Gets or sets source kind (session or save).
 
 ## `VaultCharacterSummaryMessage`
 
@@ -10883,9 +11109,17 @@ Gets or sets current version.
 
 Gets or sets whether this row is a divergence branch copy.
 
+#### `public bool IsCopy { get; set; }`
+
+Gets or sets whether this row is an explicit copy created from another vault row.
+
 #### `public bool IsLinked { get; set; }`
 
 Gets or sets whether this vault copy is referenced by an existing campaign save.
+
+#### `public bool IsOriginal { get; set; }`
+
+Gets or sets whether this row is an original/master vault character.
 
 #### `public bool IsOrphaned { get; set; }`
 
@@ -10894,6 +11128,10 @@ Gets or sets whether this branch is orphaned with no existing save link.
 #### `public int Level { get; set; }`
 
 Gets or sets level.
+
+#### `public string[] LinkedSaveNames { get; set; }`
+
+Gets or sets display names of existing campaign saves linked to this vault copy.
 
 #### `public string Name { get; set; }`
 

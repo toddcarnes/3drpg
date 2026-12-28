@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 6`, `SchemaFingerprint = 7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 7`, `SchemaFingerprint = 35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`6`) + deterministic `SchemaFingerprint` (`7269b884...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`7`) + deterministic `SchemaFingerprint` (`35095127...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `6`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `7`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 6,
-  "schemaFingerprint": "7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc",
+  "protocolRevision": 7,
+  "schemaFingerprint": "35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -550,15 +550,18 @@ Validation rules (server-enforced):
 
 ### 4.3 Vault lifecycle (Character Vault)
 
-The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character. Vault characters are imported into a running/new campaign as a campaign-local copy carrying `VaultCharacterId` + `VaultBaseVersion` linkage. Linked campaign characters automatically sync back to their vault character at level-up, manual save, autosave persistence (pre-save hook before writing the snapshot), and session leave/end (and through manual `SyncVaultCharacterRequest`): if the vault is still at the campaign copy's base version it fast-forwards to a new version; if the vault diverged (advanced/imported elsewhere) the server never overwrites it silently and instead creates a new vault branch/copy linked to the campaign character and notifies the player. Campaign saves remain authoritative on vault write failure (dirty state retries at later checkpoints); fork/campaign-only copies without a vault link are not synced. Saves record linked vault ids in metadata; divergence branches persist provenance (campaign/world/save and parent vault id), and deleting/cleaning a campaign save removes branch rows whose source save is gone and that no remaining save references while keeping original/standalone vault characters.
+The Character Vault is per-player persistent storage separate from campaign saves. Character creation (`CreationFinalizeRequest`) writes a new vault character as an **Original**. Clients can create an independent explicit **Copy** (`CopyVaultCharacterRequest`) at the source row's current version, or stage a fresh copy for a campaign; the source/source original stays untouched while the Copy gets its own history. Normal staging ("Play as Vault Character") imports the vault row into a campaign-local character carrying `VaultCharacterId` + `VaultBaseVersion`; campaign progress updates that vault row. Linked campaign characters automatically sync back to their vault character at level-up, manual save, autosave persistence (pre-save hook before writing the snapshot), and session leave/end (and through manual `SyncVaultCharacterRequest`): if the vault is still at the campaign copy's base version it fast-forwards to a new version; if the vault diverged (advanced/imported elsewhere) the server never overwrites it silently and instead creates a new vault **Branch** copy linked to the campaign character and notifies the player. Campaign saves remain authoritative on vault write failure (dirty state retries at later checkpoints); fork/campaign-only copies without a vault link are not synced. Saves record linked vault ids in metadata; copies/branches persist provenance (campaign/world/save and parent vault id), and deleting/cleaning a campaign save removes provenance-backed copy/branch rows whose source save is gone and that no remaining save references while keeping Original/standalone vault characters. Deleting a linked vault character requires `Unlink=true` (`vault_character_in_use` otherwise); unlink detaches active sessions/saves (campaign copies remain playable but stop syncing) before deleting all vault versions. `ListRecoverableVaultCharactersRequest`/`RecoverVaultCharacterRequest` can explicitly restore an unlinked or missing-vault campaign character from a session/save snapshot into the Vault as a new Original v1 and re-link the campaign copy.
 
 | Message | Direction / dispatch | Result / notes |
 |---|---|---|
-| `ListVaultCharactersRequest { PlayerId }` | Dispatched | `VaultListResponse { PlayerId, Characters: VaultCharacterSummaryMessage[] }`. Summaries include `VaultCharacterId`, owner, name, class, species, level, `CurrentVersion`, created/updated ticks, plus campaign/world/save provenance (`CampaignId?`, `CampaignName?`, `WorldName?`, `SourceSaveId?`, `SourceSaveName?`), `OriginVaultCharacterId?`, and derived `IsBranch`, `IsOrphaned`, `IsLinked` flags so clients can distinguish same-name copies/branches. Sorted most-recently-updated first; `CurrentVersion` is per vault copy/branch. `RequiredPackIds` is tracked internally but not included in the protocol summary. |
+| `ListVaultCharactersRequest { PlayerId }` | Dispatched | `VaultListResponse { PlayerId, Characters: VaultCharacterSummaryMessage[] }`. Summaries include `VaultCharacterId`, owner, name, class, species, level, `CurrentVersion`, created/updated ticks, plus campaign/world/save provenance (`CampaignId?`, `CampaignName?`, `WorldName?`, `SourceSaveId?`, `SourceSaveName?`), `OriginVaultCharacterId?`, `IsBranch`/`IsCopy`/`IsOriginal`/`IsOrphaned`/`IsLinked`, and `LinkedSaveNames[]` so clients can distinguish originals, explicit copies, branches, and orphaned rows. Sorted most-recently-updated first; `CurrentVersion` is per vault row. `RequiredPackIds` is tracked internally but not included in the protocol summary. |
 | `GetVaultCharacterRequest { PlayerId, VaultCharacterId, Version? }` | **Defined in protocol, not wired in runtime** | Currently returns `LobbyErrorEvent { Code = "unsupported_message" }` if sent. Do not rely on it; use vault list summaries and staging/import. |
-| `DeleteVaultCharacterRequest { PlayerId, VaultCharacterId }` | Dispatched | Always returns `VaultCharacterDeletedEvent { PlayerId, VaultCharacterId, Deleted }` (`Deleted=false` when not found/owned; no separate error shape). |
+| `DeleteVaultCharacterRequest { PlayerId, VaultCharacterId, Unlink? }` | Dispatched | If linked to active sessions/saves and `Unlink=false`, returns `LobbyErrorEvent { Code = "vault_character_in_use" }` with campaign/save details. With `Unlink=true` (or unlinked rows), detaches active sessions (`VaultCharacterId`/`VaultBaseVersion` cleared) and save snapshots/metadata, then deletes the vault row and versions, returning `VaultCharacterDeletedEvent { PlayerId, VaultCharacterId, Deleted, UnlinkedCampaignCopies }` (`Deleted=false` when not found/owned). |
+| `CopyVaultCharacterRequest { PlayerId, VaultCharacterId }` | Dispatched | Creates a new Vault row (v1) with copied current character data and provenance `IsCopy=true`, `OriginVaultCharacterId=source`; returns `VaultCharacterCopiedEvent { PlayerId, SourceVaultCharacterId, Character }`. Failure `LobbyErrorEvent` lowercased vault code. |
+| `ListRecoverableVaultCharactersRequest { PlayerId }` | Dispatched | Returns `ListRecoverableVaultCharactersResponse { PlayerId, Candidates: RecoverableVaultCharacterMessage[] }` for owned campaign characters in active sessions/saves whose vault row is missing or unlinked. |
+| `RecoverVaultCharacterRequest { PlayerId, SourceKind, SourceId, CampaignCharacterId }` | Dispatched | Restores the selected campaign character snapshot as a new Vault Original (v1) with campaign provenance, re-links the active session or updates the save snapshot/metadata, and returns `VaultCharacterRecoveredEvent { PlayerId, CampaignCharacterId, SourceKind, SourceId, Character }`. Failure `LobbyErrorEvent` (`invalid_source`, `source_not_found`, `character_not_found`, `vault_character_exists`, lowercased vault code, `save_failed`). |
 | `ImportVaultCharacterRequest { PlayerId, VaultCharacterId, CampaignCharacterId, Version? }` | Dispatched | Copies the vault character into a campaign-local character with the supplied `CampaignCharacterId`; response `ImportVaultCharacterResponse`. Failure `LobbyErrorEvent` with lowercased vault error code (`notfound`, `forbidden`, `conflict`, `corrupt`, `io`). In normal lobby play, explicit client import is unnecessary: `StartLobby` imports each staged vault character with a fresh campaign id. |
-| `SyncVaultCharacterRequest { PlayerId, VaultCharacterId, BaseVersion }` | Dispatched | Finds the requesting player's active campaign character linked to `VaultCharacterId`, runs the same versioned vault sync (fast-forward or new branch on divergence), updates the campaign linkage in memory, logs a branch notice when branch-created, and returns `VaultCharacterSyncedEvent { VaultCharacterId, ResultVaultCharacterId, Version, BranchCreated }`. Failure `LobbyErrorEvent` (`vault_character_not_linked`, lowercased vault code, `io`). Automatic sync also runs at checkpoints/leave. |
+| `SyncVaultCharacterRequest { PlayerId, VaultCharacterId, BaseVersion }` | Dispatched | Finds the requesting player's active campaign character linked to `VaultCharacterId`, runs the same versioned vault sync (fast-forward or new branch on divergence), updates the campaign linkage in memory, logs a branch notice when branch-created, and returns `VaultCharacterSyncedEvent { VaultCharacterId, ResultVaultCharacterId, Version, BranchCreated }`. Failure `LobbyErrorEvent` (`vault_character_not_linked`, lowercased vault code, `io`). Automatic sync also runs at checkpoints/leave; a missing vault row auto-detaches the campaign copy as standalone instead of failing repeatedly. |
 
 - `VaultCharacterId` may also be passed to `StartCharacterRepairRequest` (with optional `GameId` to repair a character already in a session; without `GameId` it loads/mutates the vault record).
 - Lobby character staging (`AssignLobbyCharacterRequest`) enforces vault compatibility with the lobby's campaign/mod stack, including `AllowVaultImport`, `AllowedImportLevelRange`, required content packs, and content references; failures return `character_incomplete` or `vault_character_incompatible`.
@@ -1861,7 +1864,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 113 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 116 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -1877,8 +1880,11 @@ All 113 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `BlockPlayerMessage` | `FriendListUpdatedEvent` | `LobbyErrorEvent` (`self_block`, fallback `social_error`). |
 | `ListFriendsRequest` | `FriendListUpdatedEvent` | — |
 | `ListPendingFriendRequestsRequest` | `PendingFriendRequestsResponse` | — |
-| `ListVaultCharactersRequest` | `VaultListResponse` | — |
-| `DeleteVaultCharacterRequest` | `VaultCharacterDeletedEvent` | `Deleted=false` in event on failure (no error code). |
+| `ListVaultCharactersRequest` | `VaultListResponse` | - |
+| `DeleteVaultCharacterRequest` | `VaultCharacterDeletedEvent` | `Deleted=false` in event on failure; linked rows require `Unlink=true`, otherwise `LobbyErrorEvent` (`vault_character_in_use`). |
+| `CopyVaultCharacterRequest` | `VaultCharacterCopiedEvent` | `LobbyErrorEvent` lowercased vault codes (`notfound`, `forbidden`, `corrupt`, `io`). |
+| `ListRecoverableVaultCharactersRequest` | `ListRecoverableVaultCharactersResponse` | - |
+| `RecoverVaultCharacterRequest` | `VaultCharacterRecoveredEvent` | `LobbyErrorEvent` (`invalid_source`, `source_not_found`, `character_not_found`, `vault_character_exists`, lowercased vault codes, `save_failed`). |
 | `ImportVaultCharacterRequest` | `ImportVaultCharacterResponse` | `LobbyErrorEvent` lowercased vault codes (`notfound`, `forbidden`, `conflict`, `corrupt`, `io`). |
 | `SyncVaultCharacterRequest` | `VaultCharacterSyncedEvent` (`VaultCharacterId`, `ResultVaultCharacterId`, `Version`, `BranchCreated`) | `LobbyErrorEvent` (`vault_character_not_linked` when no active campaign character is linked, lowercased vault error code, `io`). |
 | `StartCharacterRepairRequest` | `CharacterRepairStepResponse` | `LobbyErrorEvent` (`session_not_found`, `character_not_found`, `vault_not_found`, `invalid_selection`). |
@@ -2445,6 +2451,9 @@ Vault character summary DTO.
 | 15 | `IsBranch` | `bool` | Whether this row is a divergence branch copy. |
 | 16 | `IsOrphaned` | `bool` | Whether this branch is orphaned with no existing save link. |
 | 17 | `IsLinked` | `bool` | Whether this vault copy is referenced by an existing campaign save. |
+| 18 | `IsCopy` | `bool` | Whether this row is an explicit copy created from another vault row. |
+| 19 | `IsOriginal` | `bool` | Whether this row is an original/master vault character. |
+| 20 | `LinkedSaveNames` | `string[]` | Display names of existing campaign saves linked to this vault copy. |
 
 #### `ListVaultCharactersRequest`
 
@@ -2481,6 +2490,86 @@ Request deleting a vault character.
 |---:|---|---|---|
 | 0 | `PlayerId` | `Guid` | Owner player id. |
 | 1 | `VaultCharacterId` | `Guid` | Vault character id. |
+| 2 | `Unlink` | `bool` | Whether linked campaign copies should be detached before deletion. |
+
+#### `CopyVaultCharacterRequest`
+
+Request creating an explicit independent copy of a vault character.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+| 1 | `VaultCharacterId` | `Guid` | Source vault character id. |
+
+#### `VaultCharacterCopiedEvent`
+
+Event confirming a vault character copy was created.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+| 1 | `SourceVaultCharacterId` | `Guid` | Source vault character id. |
+| 2 | `Character` | `VaultCharacterSummaryMessage` | Newly created vault character summary. |
+
+#### `ListRecoverableVaultCharactersRequest`
+
+Request listing unlinked or missing-vault campaign characters that can be restored into the Vault.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+
+#### `RecoverableVaultCharacterMessage`
+
+Recoverable campaign character candidate for Vault restoration.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `SourceKind` | `string` | Source kind (session or save). |
+| 1 | `SourceId` | `string` | Source id (game id for sessions, save id for saves). |
+| 2 | `SourceLabel` | `string` | Human-readable source label. |
+| 3 | `CampaignCharacterId` | `Guid` | Campaign-local character id. |
+| 4 | `Name` | `string` | Character name. |
+| 5 | `ClassId` | `string` | Class id. |
+| 6 | `SpeciesId` | `string` | Species id. |
+| 7 | `Level` | `int` | Character level. |
+| 8 | `PreviousVaultCharacterId` | `Guid?` | Previous vault character id when present. |
+| 9 | `PreviousVaultBaseVersion` | `int?` | Previous vault base version when present. |
+| 10 | `CampaignId` | `string?` | Campaign pack id. |
+| 11 | `CampaignName` | `string?` | Campaign name. |
+| 12 | `WorldName` | `string?` | Optional world name. |
+
+#### `ListRecoverableVaultCharactersResponse`
+
+Response listing recoverable campaign characters.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+| 1 | `Candidates` | `RecoverableVaultCharacterMessage[]` | Recoverable candidates. |
+
+#### `RecoverVaultCharacterRequest`
+
+Request restoring a campaign character into the Vault as a new master.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+| 1 | `SourceKind` | `string` | Source kind (session or save). |
+| 2 | `SourceId` | `string` | Source id (game id for sessions, save id for saves). |
+| 3 | `CampaignCharacterId` | `Guid` | Campaign-local character id. |
+
+#### `VaultCharacterRecoveredEvent`
+
+Event confirming a campaign character was restored into the Vault.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Owner player id. |
+| 1 | `CampaignCharacterId` | `Guid` | Campaign-local character id that was re-linked. |
+| 2 | `SourceKind` | `string` | Source kind (session or save). |
+| 3 | `SourceId` | `string` | Source id (game id for sessions, save id for saves). |
+| 4 | `Character` | `VaultCharacterSummaryMessage` | Restored vault character summary. |
 
 #### `ImportVaultCharacterRequest`
 
@@ -2534,6 +2623,7 @@ Event confirming a vault character was deleted.
 | 0 | `PlayerId` | `Guid` | Owner player id. |
 | 1 | `VaultCharacterId` | `Guid` | Vault character id. |
 | 2 | `Deleted` | `bool` | Whether deletion succeeded. |
+| 3 | `UnlinkedCampaignCopies` | `int` | Number of linked campaign copies detached before deletion. |
 
 #### `SearchProfilesRequest`
 

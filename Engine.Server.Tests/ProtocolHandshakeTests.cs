@@ -10,7 +10,7 @@ using Xunit;
 
 public sealed class ProtocolHandshakeTests
 {
-    private const string ExpectedFingerprint = "7269b8842a1fc5b9f4581c0288b0d62cce4aa93a9a27a9bf49d10becc2496ebc";
+    private const string ExpectedFingerprint = "35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2";
 
     [Fact]
     public void HandshakeCodec_RoundTripsHelloWelcomeAndRejected()
@@ -372,7 +372,7 @@ public sealed class ProtocolHandshakeTests
     [Fact]
     public void HandshakeHelpers_ReportDiagnosticsSafely()
     {
-        Assert.Equal(ProtocolVersion.Revision, 6);
+        Assert.Equal(ProtocolVersion.Revision, 7);
         Assert.Equal("3drpg.handshake", HandshakeProtocol.Magic);
         Assert.Equal(64 * 1024, HandshakeProtocol.MaxFrameBytes);
         Assert.Equal("ab?cd", HandshakeProtocol.SanitizeForLog("ab\ncd", 5));

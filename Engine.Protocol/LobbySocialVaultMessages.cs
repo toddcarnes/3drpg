@@ -855,6 +855,18 @@ public sealed class VaultCharacterSummaryMessage
     /// <summary>Gets or sets whether this vault copy is referenced by an existing campaign save.</summary>
     [Key(17)]
     public bool IsLinked { get; set; }
+
+    /// <summary>Gets or sets whether this row is an explicit copy created from another vault row.</summary>
+    [Key(18)]
+    public bool IsCopy { get; set; }
+
+    /// <summary>Gets or sets whether this row is an original/master vault character.</summary>
+    [Key(19)]
+    public bool IsOriginal { get; set; }
+
+    /// <summary>Gets or sets display names of existing campaign saves linked to this vault copy.</summary>
+    [Key(20)]
+    public string[] LinkedSaveNames { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Request listing a player's vault characters.</summary>
@@ -907,6 +919,165 @@ public sealed class DeleteVaultCharacterRequest
     /// <summary>Gets or sets vault character id.</summary>
     [Key(1)]
     public Guid VaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets whether linked campaign copies should be detached before deletion.</summary>
+    [Key(2)]
+    public bool Unlink { get; set; }
+}
+
+/// <summary>Request creating an explicit independent copy of a vault character.</summary>
+[MessagePackObject]
+public sealed class CopyVaultCharacterRequest
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets source vault character id.</summary>
+    [Key(1)]
+    public Guid VaultCharacterId { get; set; }
+}
+
+/// <summary>Event confirming a vault character copy was created.</summary>
+[MessagePackObject]
+public sealed class VaultCharacterCopiedEvent
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets source vault character id.</summary>
+    [Key(1)]
+    public Guid SourceVaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets newly created vault character summary.</summary>
+    [Key(2)]
+    public VaultCharacterSummaryMessage Character { get; set; } = new();
+}
+
+/// <summary>Request listing unlinked or missing-vault campaign characters that can be restored into the Vault.</summary>
+[MessagePackObject]
+public sealed class ListRecoverableVaultCharactersRequest
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+}
+
+/// <summary>Recoverable campaign character candidate for Vault restoration.</summary>
+[MessagePackObject]
+public sealed class RecoverableVaultCharacterMessage
+{
+    /// <summary>Gets or sets source kind (session or save).</summary>
+    [Key(0)]
+    public string SourceKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets source id (game id for sessions, save id for saves).</summary>
+    [Key(1)]
+    public string SourceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets human-readable source label.</summary>
+    [Key(2)]
+    public string SourceLabel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets campaign-local character id.</summary>
+    [Key(3)]
+    public Guid CampaignCharacterId { get; set; }
+
+    /// <summary>Gets or sets character name.</summary>
+    [Key(4)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets class id.</summary>
+    [Key(5)]
+    public string ClassId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets species id.</summary>
+    [Key(6)]
+    public string SpeciesId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets character level.</summary>
+    [Key(7)]
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets previous vault character id when present.</summary>
+    [Key(8)]
+    public Guid? PreviousVaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets previous vault base version when present.</summary>
+    [Key(9)]
+    public int? PreviousVaultBaseVersion { get; set; }
+
+    /// <summary>Gets or sets campaign pack id.</summary>
+    [Key(10)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets campaign name.</summary>
+    [Key(11)]
+    public string? CampaignName { get; set; }
+
+    /// <summary>Gets or sets optional world name.</summary>
+    [Key(12)]
+    public string? WorldName { get; set; }
+}
+
+/// <summary>Response listing recoverable campaign characters.</summary>
+[MessagePackObject]
+public sealed class ListRecoverableVaultCharactersResponse
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets recoverable candidates.</summary>
+    [Key(1)]
+    public RecoverableVaultCharacterMessage[] Candidates { get; set; } = Array.Empty<RecoverableVaultCharacterMessage>();
+}
+
+/// <summary>Request restoring a campaign character into the Vault as a new master.</summary>
+[MessagePackObject]
+public sealed class RecoverVaultCharacterRequest
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets source kind (session or save).</summary>
+    [Key(1)]
+    public string SourceKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets source id (game id for sessions, save id for saves).</summary>
+    [Key(2)]
+    public string SourceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets campaign-local character id.</summary>
+    [Key(3)]
+    public Guid CampaignCharacterId { get; set; }
+}
+
+/// <summary>Event confirming a campaign character was restored into the Vault.</summary>
+[MessagePackObject]
+public sealed class VaultCharacterRecoveredEvent
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets campaign-local character id that was re-linked.</summary>
+    [Key(1)]
+    public Guid CampaignCharacterId { get; set; }
+
+    /// <summary>Gets or sets source kind (session or save).</summary>
+    [Key(2)]
+    public string SourceKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets source id (game id for sessions, save id for saves).</summary>
+    [Key(3)]
+    public string SourceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets restored vault character summary.</summary>
+    [Key(4)]
+    public VaultCharacterSummaryMessage Character { get; set; } = new();
 }
 
 /// <summary>Request importing a vault character as a campaign-local copy.</summary>
@@ -1004,6 +1175,10 @@ public sealed class VaultCharacterDeletedEvent
     /// <summary>Gets or sets whether deletion succeeded.</summary>
     [Key(2)]
     public bool Deleted { get; set; }
+
+    /// <summary>Gets or sets number of linked campaign copies detached before deletion.</summary>
+    [Key(3)]
+    public int UnlinkedCampaignCopies { get; set; }
 }
 
 /// <summary>Request searching player profiles by friend tag, username, or display name fragment.</summary>

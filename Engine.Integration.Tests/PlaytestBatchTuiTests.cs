@@ -338,6 +338,8 @@ public sealed class PlaytestBatchTuiTests
             SourceSaveId = "save-a",
             SourceSaveName = "Ashen Run",
             IsLinked = true,
+            IsOriginal = true,
+            LinkedSaveNames = new[] { "Ashen Run" },
         };
         var branch = new VaultCharacterSummaryMessage
         {
@@ -366,20 +368,72 @@ public sealed class PlaytestBatchTuiTests
             Level = 1,
             CurrentVersion = 1,
             UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-5).Ticks,
+            IsOriginal = true,
+        };
+        var copy = new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 1,
+            CurrentVersion = 1,
+            UpdatedAtTicks = new DateTime(updatedTicks, DateTimeKind.Utc).AddDays(-3).Ticks,
+            OriginVaultCharacterId = standalone.VaultCharacterId,
+            IsCopy = true,
+            IsLinked = true,
+            CampaignName = "Watchtower Frontier Tutorial",
+            LinkedSaveNames = new[] { "Fresh Run" },
         };
 
         Assert.Equal("Ashen Reach (Endless Frontier (Generator Pack))", VaultPresentationExperience.FormatCampaignWorld(original));
         Assert.Equal("Watchtower Frontier Tutorial", VaultPresentationExperience.FormatCampaignWorld(branch));
         Assert.Equal("Standalone", VaultPresentationExperience.FormatCampaignWorld(standalone));
-        Assert.Equal("Linked", VaultPresentationExperience.FormatStatus(original));
+        Assert.Equal("Original (Linked)", VaultPresentationExperience.FormatStatus(original));
         Assert.Equal("Orphaned", VaultPresentationExperience.FormatStatus(branch));
-        Assert.Equal("Vault", VaultPresentationExperience.FormatStatus(standalone));
+        Assert.Equal("Original", VaultPresentationExperience.FormatStatus(standalone));
+        Assert.Equal("Copy", VaultPresentationExperience.FormatStatus(copy));
         var expectedUpdated = new DateTime(updatedTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal(expectedUpdated, VaultPresentationExperience.FormatUpdated(original));
         var label = VaultPresentationExperience.BuildPromptLabel(branch);
         Assert.Contains("Fili Greywatch", label, StringComparison.Ordinal);
         Assert.Contains("Watchtower Frontier Tutorial", label, StringComparison.Ordinal);
         Assert.Contains("Orphaned", label, StringComparison.Ordinal);
+
+        Assert.Contains(VaultPresentationExperience.BuildStagingModeChoices(), choice => choice == VaultPresentationExperience.PlayAsVaultCharacter);
+        Assert.Contains(VaultPresentationExperience.BuildStagingModeChoices(), choice => choice == VaultPresentationExperience.StartFromFreshCopy);
+        var details = VaultPresentationExperience.BuildStagingModeDetails(standalone);
+        Assert.Contains("updates THIS Vault row", details[0], StringComparison.Ordinal);
+        Assert.Contains("stays untouched", details[1], StringComparison.Ordinal);
+        var copyConfirm = VaultPresentationExperience.BuildStagingConfirmText(standalone, startFromFreshCopy: true);
+        Assert.Contains("stays untouched", copyConfirm, StringComparison.Ordinal);
+        Assert.Contains("sync to the Copy, not the source", copyConfirm, StringComparison.Ordinal);
+        var playConfirm = VaultPresentationExperience.BuildStagingConfirmText(standalone, startFromFreshCopy: false);
+        Assert.Contains("UPDATE this exact Vault row", playConfirm, StringComparison.Ordinal);
+        Assert.Contains("stays untouched", VaultPresentationExperience.BuildCopyConfirmText(standalone), StringComparison.Ordinal);
+        var deletePrompt = VaultPresentationExperience.BuildDeletePrompt(original);
+        Assert.Contains("Ashen Run", deletePrompt, StringComparison.Ordinal);
+        Assert.Contains("no longer sync", deletePrompt, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("cannot be undone", deletePrompt, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Delete and Unlink", deletePrompt, StringComparison.Ordinal);
+        var recovery = new RecoverableVaultCharacterMessage
+        {
+            SourceKind = "save",
+            SourceId = "save-a",
+            SourceLabel = "Ashen Run",
+            CampaignCharacterId = Guid.NewGuid(),
+            Name = "Fili Greywatch",
+            ClassId = "rogue",
+            SpeciesId = "halfling",
+            Level = 4,
+            CampaignId = "watchtower-frontier",
+            CampaignName = "Watchtower Frontier Tutorial",
+        };
+        var recoveryPrompt = VaultPresentationExperience.BuildRecoveryConfirmText(recovery);
+        Assert.Contains("new Vault Original", recoveryPrompt, StringComparison.Ordinal);
+        Assert.Contains("version 1", recoveryPrompt, StringComparison.Ordinal);
+        Assert.Contains("cannot be recovered", recoveryPrompt, StringComparison.Ordinal);
+        Assert.Contains("Ashen Run", VaultPresentationExperience.BuildRecoveryLabel(recovery), StringComparison.Ordinal);
     }
 
     private static ConsoleKeyInfo Key(char keyChar, ConsoleKey key, bool shift = false)

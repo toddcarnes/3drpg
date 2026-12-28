@@ -158,6 +158,33 @@ public sealed class CharacterVaultTests : IDisposable
     }
 
     [Fact]
+    public async Task CopyAsync_CreatesIndependentCopyWithProvenance()
+    {
+        var owner = Guid.NewGuid();
+        var original = CreateCharacter(owner);
+        var created = await this.vault.CreateAsync(owner, original);
+        Assert.True(created.Success, created.Error);
+
+        var copied = await this.vault.CopyAsync(owner, original.Id);
+        Assert.True(copied.Success, copied.Error);
+        var copyId = copied.Summary!.VaultCharacterId;
+        Assert.NotEqual(original.Id, copyId);
+        Assert.True(copied.Summary.Provenance!.IsCopy);
+        Assert.False(copied.Summary.Provenance.IsBranch);
+        Assert.Equal(original.Id, copied.Summary.Provenance.OriginVaultCharacterId);
+        Assert.Equal(1, copied.Version);
+
+        var updatedCopy = copied.Character! with { CurrentHp = 4 };
+        var synced = await this.vault.SyncFromCampaignAsync(owner, copyId, updatedCopy, 1);
+        Assert.True(synced.Success, synced.Error);
+        Assert.Equal(2, synced.Summary!.CurrentVersion);
+        Assert.True(synced.Summary.Provenance!.IsCopy);
+        Assert.Equal(original.Id, synced.Summary.Provenance.OriginVaultCharacterId);
+        Assert.Equal(11, (await this.vault.GetAsync(owner, original.Id)).Character!.CurrentHp);
+        Assert.Equal(4, (await this.vault.GetAsync(owner, copyId)).Character!.CurrentHp);
+    }
+
+    [Fact]
     public async Task ProvenanceAndOrphanCleanup_DeleteOnlyUnreferencedBranches()
     {
         var owner = Guid.NewGuid();

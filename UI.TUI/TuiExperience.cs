@@ -374,10 +374,15 @@ internal static class VaultPresentationExperience
             return character.SourceSaveName!.Trim();
         }
 
-        return string.IsNullOrWhiteSpace(character.CampaignId) ? "Standalone" : character.CampaignId!;
+        if (string.IsNullOrWhiteSpace(character.CampaignId))
+        {
+            return character.IsCopy || character.IsBranch ? "Not in campaign" : "Standalone";
+        }
+
+        return character.CampaignId!;
     }
 
-    /// <summary>Formats the vault row status (Orphaned, Branch, Linked, or Vault).</summary>
+    /// <summary>Formats the vault row role and link status (Original, Copy, Branch, or Orphaned).</summary>
     /// <param name="character">Vault character summary.</param>
     /// <returns>Status label.</returns>
     public static string FormatStatus(VaultCharacterSummaryMessage character)
@@ -393,7 +398,111 @@ internal static class VaultPresentationExperience
             return "Branch";
         }
 
-        return character.IsLinked ? "Linked" : "Vault";
+        if (character.IsCopy)
+        {
+            return "Copy";
+        }
+
+        return character.IsLinked ? "Original (Linked)" : "Original";
+    }
+
+    /// <summary>Builds the plain-language legend explaining Vault roles and linkage.</summary>
+    /// <returns>Legend line.</returns>
+    public static string BuildVaultLegend()
+        => "Roles: Original = master vault character; Copy = independent copy made from a vault row; Branch = automatic divergence copy; Orphaned = copy/branch whose campaign save is gone. Status shows whether the row is linked to a campaign save. Sorted by most recently updated; Version is per row.";
+
+    /// <summary>Gets the staging choice label for playing as the existing Vault row.</summary>
+    public const string PlayAsVaultCharacter = "Play as Vault Character";
+
+    /// <summary>Gets the staging choice label for starting from a fresh copy.</summary>
+    public const string StartFromFreshCopy = "Start from a Fresh Copy";
+
+    /// <summary>Gets the staging cancel choice label.</summary>
+    public const string StagingCancel = "Cancel";
+
+    /// <summary>Gets the staging choice labels.</summary>
+    /// <returns>Choice labels.</returns>
+    public static string[] BuildStagingModeChoices()
+        => new[] { PlayAsVaultCharacter, StartFromFreshCopy, StagingCancel };
+
+    /// <summary>Explains what each staging choice does for the selected vault character.</summary>
+    /// <param name="character">Selected vault character.</param>
+    /// <returns>Detail lines matching BuildStagingModeChoices order.</returns>
+    public static string[] BuildStagingModeDetails(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var role = FormatStatus(character);
+        return new[]
+        {
+            $"Use this Vault row directly ({role}, L{character.Level}, v{character.CurrentVersion}). Campaign progress saves back to and updates THIS Vault row when you save/autosave/leave.",
+            $"Create a new Vault Copy at L{character.Level}, v{character.CurrentVersion} for this campaign. This source row ({role}) stays untouched; the new Copy gets its own Vault history and is linked to this campaign.",
+            "Do not choose or create a character for this campaign.",
+        };
+    }
+
+    /// <summary>Builds the plain-language confirmation text for a staging choice.</summary>
+    /// <param name="character">Selected vault character.</param>
+    /// <param name="startFromFreshCopy">Whether the player chose a fresh copy.</param>
+    /// <returns>Confirmation prompt.</returns>
+    public static string BuildStagingConfirmText(VaultCharacterSummaryMessage character, bool startFromFreshCopy)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (startFromFreshCopy)
+        {
+            return $"Create a fresh Vault Copy of '{character.Name}' (L{character.Level} {character.ClassId}, v{character.CurrentVersion}) for this campaign? The source row '{character.Name}' stays untouched at its current progress. The new Copy gets its own Vault history and this campaign will sync to the Copy, not the source.";
+        }
+
+        return $"Start this campaign with Vault row '{character.Name}' (L{character.Level} {character.ClassId}, v{character.CurrentVersion})?\n\nCampaign progress will sync back to and UPDATE this exact Vault row ({FormatStatus(character)}). Choose '{StartFromFreshCopy}' if you want the original left untouched.";
+    }
+
+    /// <summary>Builds the confirmation text for copying a vault character from the Vault menu.</summary>
+    /// <param name="character">Source vault character.</param>
+    /// <returns>Confirmation prompt.</returns>
+    public static string BuildCopyConfirmText(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return $"Create an independent Vault Copy of '{character.Name}' (L{character.Level} {character.ClassId}, v{character.CurrentVersion})? The source row stays untouched ({FormatStatus(character)}). The new Copy starts at v1 with the same current character data and gets its own Vault history when used in a campaign.";
+    }
+
+    /// <summary>Builds the deletion/confirmation warning with linkage consequences.</summary>
+    /// <param name="character">Selected vault character.</param>
+    /// <returns>Prompt; callers should ask for explicit delete/unlink confirmation when linked.</returns>
+    public static string BuildDeletePrompt(VaultCharacterSummaryMessage character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (character.IsLinked)
+        {
+            var saves = character.LinkedSaveNames.Length > 0
+                ? string.Join(", ", character.LinkedSaveNames)
+                : string.IsNullOrWhiteSpace(character.SourceSaveName) ? "campaign save" : character.SourceSaveName;
+            return $"Delete Vault character '{character.Name}' ({FormatStatus(character)}, L{character.Level}, v{character.CurrentVersion})?\n\nUsed by: {FormatCampaignWorld(character)} (save(s): {saves}).\n\nCampaign copies remain playable, but will no longer sync or be backed up to the Vault. This permanently deletes all {character.CurrentVersion} Vault version(s) of this row and cannot be undone.\n\nChoose 'Delete and Unlink' below to confirm.";
+        }
+
+        return $"Delete Vault character '{character.Name}' ({FormatStatus(character)}, L{character.Level}, v{character.CurrentVersion})?\n\nThis permanently deletes all {character.CurrentVersion} Vault version(s) and cannot be undone.";
+    }
+
+    /// <summary>Builds the confirmation text for restoring a campaign character into the Vault.</summary>
+    /// <param name="candidate">Recoverable campaign character candidate.</param>
+    /// <returns>Confirmation prompt.</returns>
+    public static string BuildRecoveryConfirmText(RecoverableVaultCharacterMessage candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        var source = candidate.SourceKind == "session"
+            ? $"active campaign '{candidate.SourceLabel}'"
+            : $"campaign save '{candidate.SourceLabel}'";
+        var campaign = string.IsNullOrWhiteSpace(candidate.CampaignName) ? candidate.CampaignId ?? "unknown campaign" : candidate.CampaignName;
+        return $"Restore '{candidate.Name}' (L{candidate.Level} {candidate.ClassId}, {candidate.SpeciesId}) from {source} ({campaign}) into the Vault?\n\nA new Vault Original will be created as version 1 from this campaign snapshot. The campaign copy will be re-linked to it so future saves sync again. Previous deleted Vault versions cannot be recovered.";
+    }
+
+    /// <summary>Formats a recoverable candidate label for selection.</summary>
+    /// <param name="candidate">Candidate.</param>
+    /// <returns>Selection label.</returns>
+    public static string BuildRecoveryLabel(RecoverableVaultCharacterMessage candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        var source = candidate.SourceKind == "session" ? "Active session" : "Save";
+        var campaign = string.IsNullOrWhiteSpace(candidate.CampaignName) ? candidate.CampaignId ?? "unknown campaign" : candidate.CampaignName;
+        return $"{candidate.Name} (L{candidate.Level} {candidate.ClassId}, {candidate.SpeciesId}) | {source}: {candidate.SourceLabel} | {campaign}";
     }
 
     /// <summary>Formats the last-updated UTC ticks in local time.</summary>
@@ -415,6 +524,6 @@ internal static class VaultPresentationExperience
     public static string BuildPromptLabel(VaultCharacterSummaryMessage character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return $"{character.Name} (L{character.Level} {character.ClassId}) | {FormatCampaignWorld(character)} | {FormatStatus(character)} | {FormatUpdated(character)}";
+        return $"{character.Name} (L{character.Level} {character.ClassId}) | {FormatStatus(character)} | {FormatCampaignWorld(character)} | {FormatUpdated(character)}";
     }
 }

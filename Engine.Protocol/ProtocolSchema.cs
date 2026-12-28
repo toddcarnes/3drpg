@@ -282,7 +282,7 @@ public static class ProtocolSchema
 public static class ProtocolVersion
 {
     /// <summary>Current monotonic protocol revision. Bump on any wire-visible contract change.</summary>
-    public const int Revision = 6;
+    public const int Revision = 7;
 
     /// <summary>Current deterministic lowercase-hex schema fingerprint.</summary>
     public static string SchemaFingerprint => ProtocolSchema.Fingerprint;

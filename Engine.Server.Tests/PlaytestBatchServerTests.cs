@@ -759,6 +759,285 @@ public sealed class PlaytestBatchServerTests : IDisposable
         Assert.False(original.IsBranch);
     }
 
+    [Fact]
+    public async Task VaultCopy_LeavesOriginalUntouchedAndCampaignSyncsToCopy()
+    {
+        var profile = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "VaultCopyHero",
+            Password = "secret",
+        }));
+        var original = await this.CreateFighterVaultCharacterAsync(profile.PlayerId, "Fili");
+        var initialList = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = profile.PlayerId,
+        }));
+        var originalRow = Assert.Single(initialList.Characters);
+        Assert.True(originalRow.IsOriginal);
+        Assert.False(originalRow.IsCopy);
+        Assert.Equal(1, originalRow.Level);
+
+        var copied = Assert.IsType<VaultCharacterCopiedEvent>(await this.runtime.HandleAsync(new CopyVaultCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            VaultCharacterId = original.Id,
+        }));
+        var copyId = copied.Character.VaultCharacterId;
+        Assert.NotEqual(original.Id, copyId);
+        Assert.True(copied.Character.IsCopy);
+        Assert.False(copied.Character.IsOriginal);
+        Assert.Equal(original.Id, copied.Character.OriginVaultCharacterId);
+        Assert.Equal(1, copied.Character.CurrentVersion);
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Copy Run",
+                WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" },
+                SceneId = "watchtower-village",
+            },
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = copyId,
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await this.runtime.HandleAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            ActivePartyCharacterIds = new[] { copyId },
+        }));
+        var session = this.runtime.Sessions.Values.Single(candidate => candidate.State.GameId == started.GameId);
+        var campaignCharacter = session.State.Characters.Values.Single();
+        Assert.Equal(copyId, campaignCharacter.VaultCharacterId);
+        Assert.Equal(1, campaignCharacter.VaultBaseVersion);
+
+        var startSnapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(startSnapshot.RecentLog, line => line.Contains("Vault link:", StringComparison.Ordinal) && line.Contains("Copy", StringComparison.Ordinal) && line.Contains("original remains untouched", StringComparison.OrdinalIgnoreCase));
+
+        var updated = campaignCharacter with
+        {
+            CurrentHp = Math.Max(1, campaignCharacter.CurrentHp - 2),
+            Progression = campaignCharacter.Progression with
+            {
+                ClassLevels = new Dictionary<string, int>(campaignCharacter.Progression.ClassLevels, StringComparer.OrdinalIgnoreCase) { ["fighter"] = 2 },
+                ExperiencePoints = Math.Max(campaignCharacter.Progression.ExperiencePoints, 300),
+            },
+        };
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character>(session.State.Characters) { [campaignCharacter.Id] = updated },
+            },
+            markDirty: false);
+        var autosave = await session.TriggerAutosaveAsync();
+        Assert.True(autosave.Success, autosave.Error);
+
+        var vaultAfterPlay = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = profile.PlayerId,
+        }));
+        var originalAfter = Assert.Single(vaultAfterPlay.Characters, item => item.VaultCharacterId == original.Id);
+        Assert.True(originalAfter.IsOriginal);
+        Assert.Equal(1, originalAfter.Level);
+        Assert.Equal(1, originalAfter.CurrentVersion);
+        Assert.False(originalAfter.IsLinked);
+        var copyAfter = Assert.Single(vaultAfterPlay.Characters, item => item.VaultCharacterId == copyId);
+        Assert.True(copyAfter.IsCopy);
+        Assert.True(copyAfter.IsLinked);
+        Assert.Equal(2, copyAfter.Level);
+        Assert.Equal(2, copyAfter.CurrentVersion);
+        Assert.Equal(original.Id, copyAfter.OriginVaultCharacterId);
+
+        var saveId = session.SaveId;
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.Success);
+        Assert.IsType<SaveListResponse>(await this.runtime.HandleAsync(new DeleteSaveRequest
+        {
+            PlayerId = profile.PlayerId,
+            SaveId = saveId,
+        }));
+        var vaultAfterDelete = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = profile.PlayerId,
+        }));
+        Assert.DoesNotContain(vaultAfterDelete.Characters, item => item.VaultCharacterId == copyId);
+        var remainingOriginal = Assert.Single(vaultAfterDelete.Characters);
+        Assert.Equal(original.Id, remainingOriginal.VaultCharacterId);
+        Assert.True(remainingOriginal.IsOriginal);
+        Assert.Equal(1, remainingOriginal.Level);
+    }
+
+    [Fact]
+    public async Task VaultDeletion_BlocksLinkedCharacterUntilDeleteAndUnlink()
+    {
+        var started = await this.StartFighterSessionAsync("DeleteGuardHero");
+        var session = started.Session;
+        var vaultId = session.State.Characters[started.CharacterId].VaultCharacterId!.Value;
+        var saveId = session.SaveId;
+
+        var blocked = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new DeleteVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            VaultCharacterId = vaultId,
+        }));
+        Assert.Equal("vault_character_in_use", blocked.Code);
+        Assert.Contains("remain playable", blocked.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Delete and Unlink", blocked.Message, StringComparison.Ordinal);
+        Assert.Single(Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        })).Characters);
+
+        var deleted = Assert.IsType<VaultCharacterDeletedEvent>(await this.runtime.HandleAsync(new DeleteVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            VaultCharacterId = vaultId,
+            Unlink = true,
+        }));
+        Assert.True(deleted.Deleted);
+        Assert.True(deleted.UnlinkedCampaignCopies > 0);
+        var campaignCharacter = session.State.Characters[started.CharacterId];
+        Assert.Null(campaignCharacter.VaultCharacterId);
+        Assert.Null(campaignCharacter.VaultBaseVersion);
+
+        var flush = await session.TriggerAutosaveAsync();
+        Assert.True(flush.Success, flush.Error);
+        var loadedSave = await this.runtime.SaveManager.LoadAsync(saveId);
+        Assert.True(loadedSave.Success, loadedSave.Error);
+        Assert.Null(loadedSave.State!.Characters[started.CharacterId].VaultCharacterId);
+        Assert.Empty(Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        })).Characters);
+        await session.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task VaultDanglingLink_AutoDetachesWhenVaultRowWasDeleted()
+    {
+        var started = await this.StartFighterSessionAsync("DanglingVaultHero");
+        var session = started.Session;
+        var vaultId = session.State.Characters[started.CharacterId].VaultCharacterId!.Value;
+        Assert.True(await this.runtime.Vault.DeleteAsync(started.PlayerId, vaultId));
+
+        UpdateCharacter(session, started.CharacterId, character => character with
+        {
+            CurrentHp = Math.Max(1, character.CurrentHp - 2),
+        });
+        var autosave = await session.TriggerAutosaveAsync();
+        Assert.True(autosave.Success, autosave.Error);
+        var detached = session.State.Characters[started.CharacterId];
+        Assert.Null(detached.VaultCharacterId);
+        Assert.Null(detached.VaultBaseVersion);
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(snapshot.RecentLog, line => line.Contains("now standalone", StringComparison.OrdinalIgnoreCase));
+        await session.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task VaultRecovery_RestoresAccidentallyDeletedCharacterFromCampaignSave()
+    {
+        var started = await this.StartFighterSessionAsync("VaultRecoverHero");
+        var session = started.Session;
+        var saveId = session.SaveId;
+        var characterId = started.CharacterId;
+        var vaultId = session.State.Characters[characterId].VaultCharacterId!.Value;
+        UpdateCharacter(session, characterId, character => character with
+        {
+            CurrentHp = Math.Max(1, character.CurrentHp - 2),
+            Progression = character.Progression with
+            {
+                ClassLevels = new Dictionary<string, int>(character.Progression.ClassLevels, StringComparer.OrdinalIgnoreCase) { ["fighter"] = 2 },
+                ExperiencePoints = Math.Max(character.Progression.ExperiencePoints, 300),
+            },
+        });
+        var save = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Equal(saveId, save.SaveId);
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.Success);
+        Assert.True(await this.runtime.Vault.DeleteAsync(started.PlayerId, vaultId));
+        Assert.Empty(Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        })).Characters);
+
+        var recoverable = Assert.IsType<ListRecoverableVaultCharactersResponse>(await this.runtime.HandleAsync(new ListRecoverableVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var candidate = Assert.Single(
+            recoverable.Candidates,
+            item => item.SourceKind == "save" && item.SourceId == saveId && item.CampaignCharacterId == characterId);
+        Assert.Equal("Kael", candidate.Name);
+        Assert.Equal(2, candidate.Level);
+        Assert.Equal(vaultId, candidate.PreviousVaultCharacterId);
+
+        var recovered = Assert.IsType<VaultCharacterRecoveredEvent>(await this.runtime.HandleAsync(new RecoverVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            SourceKind = "save",
+            SourceId = saveId,
+            CampaignCharacterId = characterId,
+        }));
+        Assert.Equal(characterId, recovered.CampaignCharacterId);
+        var restoredId = recovered.Character.VaultCharacterId;
+        Assert.NotEqual(vaultId, restoredId);
+        Assert.True(recovered.Character.IsOriginal);
+        Assert.False(recovered.Character.IsCopy);
+        Assert.Equal(2, recovered.Character.Level);
+        Assert.Equal(1, recovered.Character.CurrentVersion);
+        Assert.True(recovered.Character.IsLinked);
+        Assert.Contains(saveId, recovered.Character.SourceSaveId ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        var vaultList = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var restored = Assert.Single(vaultList.Characters);
+        Assert.Equal(restoredId, restored.VaultCharacterId);
+        Assert.True(restored.IsOriginal);
+        Assert.True(restored.IsLinked);
+
+        var loadedSave = await this.runtime.SaveManager.LoadAsync(saveId);
+        Assert.True(loadedSave.Success, loadedSave.Error);
+        var linkedCharacter = loadedSave.State!.Characters[characterId];
+        Assert.Equal(restoredId, linkedCharacter.VaultCharacterId);
+        Assert.Equal(1, linkedCharacter.VaultBaseVersion);
+    }
+
     private async Task<StartedFighterSession> StartFighterSessionAsync(string username)
     {
         var profile = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest

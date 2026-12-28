@@ -2763,7 +2763,7 @@ internal sealed class TuiApplication
         }
 
         var options = vault.Characters
-            .Select(character => $"{character.Name} (L{character.Level} {character.ClassId}, {character.SpeciesId})")
+            .Select(VaultPresentationExperience.BuildPromptLabel)
             .Append("Create New Character")
             .Append("Back")
             .ToList();
@@ -2781,8 +2781,59 @@ internal sealed class TuiApplication
 
         var index = options.IndexOf(choice);
         return index >= 0 && index < vault.Characters.Length
-            ? vault.Characters[index].VaultCharacterId
+            ? await this.ResolveVaultUsageAsync(vault.Characters[index])
             : null;
+    }
+
+    private async Task<Guid?> ResolveVaultUsageAsync(VaultCharacterSummaryMessage selected)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[yellow]Use Vault Character: {Markup.Escape(selected.Name)}[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[grey]{Markup.Escape(VaultPresentationExperience.BuildPromptLabel(selected))}[/]");
+        var choices = VaultPresentationExperience.BuildStagingModeChoices();
+        var details = VaultPresentationExperience.BuildStagingModeDetails(selected);
+        var choiceIndex = ChooseIndex("How should this campaign use this character?", choices, details, allowEscape: true);
+        if (choiceIndex < 0 || choiceIndex >= choices.Length)
+        {
+            return null;
+        }
+
+        var choice = choices[choiceIndex];
+        if (choice == VaultPresentationExperience.StagingCancel)
+        {
+            return null;
+        }
+
+        var useFreshCopy = choice == VaultPresentationExperience.StartFromFreshCopy;
+        if (!Confirm(VaultPresentationExperience.BuildStagingConfirmText(selected, useFreshCopy)))
+        {
+            return null;
+        }
+
+        if (!useFreshCopy)
+        {
+            return selected.VaultCharacterId;
+        }
+
+        var copiedResponse = await this.client.SendAsync(new CopyVaultCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            VaultCharacterId = selected.VaultCharacterId,
+        });
+        if (copiedResponse is VaultCharacterCopiedEvent copied)
+        {
+            this.pendingNotice = $"[green]Created Vault Copy '{Markup.Escape(copied.Character.Name)}' (L{copied.Character.Level}, v{copied.Character.CurrentVersion}). Original '{Markup.Escape(selected.Name)}' is untouched.[/]";
+            return copied.Character.VaultCharacterId;
+        }
+
+        this.ShowError(copiedResponse);
+        Pause();
+        return null;
     }
 
     private async Task<SoloWorldSetupSelection?> PromptSoloWorldSetupAsync()
@@ -4188,12 +4239,18 @@ internal sealed class TuiApplication
         }
 
         var selected = this.PromptVaultCharacter(vaultResponse.Characters, "Choose vault character to stage");
+        var resolvedCharacterId = await this.ResolveVaultUsageAsync(selected);
+        if (resolvedCharacterId is null)
+        {
+            return;
+        }
+
         var response = await this.client.SendAsync(new AssignLobbyCharacterRequest
         {
             PlayerId = this.playerId.Value,
             LobbyId = this.currentLobby.LobbyId,
             TargetPlayerId = this.playerId.Value,
-            CharacterId = selected.VaultCharacterId,
+            CharacterId = resolvedCharacterId.Value,
         });
         if (response is LobbyStateUpdatedEvent updated)
         {
@@ -4204,7 +4261,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(err.Message)}[/]");
             if (Confirm($"Repair {selected.Name} now?"))
             {
-                var repaired = await this.RepairVaultCharacterAsync(selected.VaultCharacterId);
+                var repaired = await this.RepairVaultCharacterAsync(resolvedCharacterId.Value);
                 if (repaired)
                 {
                     var retry = await this.client.SendAsync(new AssignLobbyCharacterRequest
@@ -4212,7 +4269,7 @@ internal sealed class TuiApplication
                         PlayerId = this.playerId.Value,
                         LobbyId = this.currentLobby.LobbyId,
                         TargetPlayerId = this.playerId.Value,
-                        CharacterId = selected.VaultCharacterId,
+                        CharacterId = resolvedCharacterId.Value,
                     });
                     if (retry is LobbyStateUpdatedEvent retryUpdated)
                     {
@@ -14717,10 +14774,17 @@ internal sealed class TuiApplication
 
             this.RenderVault(vault.Characters);
             this.RenderPendingNotice();
-            var menuChoices = new List<string> { "Create Character", "Audit / Repair Character", "Delete Character" };
+            var menuChoices = new List<string>
+            {
+                "Create Character",
+                "Copy Character",
+                "Restore from Campaign",
+                "Audit / Repair Character",
+                "Delete Character",
+            };
             if (vault.Characters.Any(character => character.IsOrphaned))
             {
-                menuChoices.Add("Delete Orphaned Branches");
+                menuChoices.Add("Delete Orphaned Copies/Branches");
             }
 
             menuChoices.Add("Back");
@@ -14736,8 +14800,37 @@ internal sealed class TuiApplication
                 continue;
             }
 
+            if (choice == "Restore from Campaign")
+            {
+                await this.RestoreVaultCharacterFromCampaignAsync();
+                continue;
+            }
+
             if (vault.Characters.Length == 0)
             {
+                continue;
+            }
+
+            if (choice == "Copy Character")
+            {
+                var source = this.PromptVaultCharacter(vault.Characters, "Choose vault character to copy");
+                if (Confirm(VaultPresentationExperience.BuildCopyConfirmText(source)))
+                {
+                    var copyResponse = await this.client.SendAsync(new CopyVaultCharacterRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        VaultCharacterId = source.VaultCharacterId,
+                    });
+                    if (copyResponse is VaultCharacterCopiedEvent copied)
+                    {
+                        this.pendingNotice = $"[green]Created Vault Copy '{Markup.Escape(copied.Character.Name)}' (L{copied.Character.Level}, v{copied.Character.CurrentVersion}). Original '{Markup.Escape(source.Name)}' is untouched.[/]";
+                    }
+                    else
+                    {
+                        this.ShowError(copyResponse);
+                    }
+                }
+
                 continue;
             }
 
@@ -14748,10 +14841,10 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            if (choice == "Delete Orphaned Branches")
+            if (choice == "Delete Orphaned Copies/Branches")
             {
                 var orphans = vault.Characters.Where(character => character.IsOrphaned).ToArray();
-                if (orphans.Length > 0 && Confirm($"Delete {orphans.Length} orphaned vault branch(es) with no remaining save?"))
+                if (orphans.Length > 0 && Confirm($"Delete {orphans.Length} orphaned vault copy/branch row(s) with no remaining save? All their Vault versions will be permanently removed."))
                 {
                     var deletedCount = 0;
                     foreach (var orphan in orphans)
@@ -14767,31 +14860,134 @@ internal sealed class TuiApplication
                         }
                     }
 
-                    this.pendingNotice = $"[green]Deleted {deletedCount} orphaned vault branch(es).[/]";
+                    this.pendingNotice = $"[green]Deleted {deletedCount} orphaned vault copy/branch row(s).[/]";
                 }
 
                 continue;
             }
 
             var selected = this.PromptVaultCharacter(vault.Characters, "Choose vault character to delete");
-            if (!Confirm($"Delete {selected.Name}?"))
+            if (!await this.DeleteVaultCharacterWithConfirmationAsync(selected))
             {
                 continue;
             }
+        }
+    }
 
-            var deleted = await this.client.SendAsync(new DeleteVaultCharacterRequest
+    private async Task<bool> DeleteVaultCharacterWithConfirmationAsync(VaultCharacterSummaryMessage selected)
+    {
+        if (this.playerId is null)
+        {
+            return false;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[yellow]Delete Vault Character: {Markup.Escape(selected.Name)}[/]").LeftJustified());
+        AnsiConsole.Write(new Panel(Markup.Escape(VaultPresentationExperience.BuildDeletePrompt(selected)))
+        {
+            Header = new PanelHeader("DELETION CONSEQUENCES"),
+            Expand = true,
+        });
+        var choices = selected.IsLinked
+            ? new[] { "Delete and Unlink", "Cancel" }
+            : new[] { "Delete Permanently", "Cancel" };
+        var action = Choose("Delete Vault Character", choices);
+        if (action == "Cancel")
+        {
+            return false;
+        }
+
+        var response = await this.client.SendAsync(new DeleteVaultCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            VaultCharacterId = selected.VaultCharacterId,
+            Unlink = selected.IsLinked,
+        });
+        if (response is LobbyErrorEvent err && string.Equals(err.Code, "vault_character_in_use", StringComparison.Ordinal))
+        {
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(err.Message)}[/]");
+            var retryAction = Choose("Character is in use", new[] { "Delete and Unlink", "Cancel" });
+            if (retryAction != "Delete and Unlink")
+            {
+                return false;
+            }
+
+            response = await this.client.SendAsync(new DeleteVaultCharacterRequest
             {
                 PlayerId = this.playerId.Value,
                 VaultCharacterId = selected.VaultCharacterId,
+                Unlink = true,
             });
-            if (deleted is VaultCharacterDeletedEvent result)
+        }
+
+        if (response is VaultCharacterDeletedEvent result)
+        {
+            if (!result.Deleted)
             {
-                this.pendingNotice = result.Deleted ? "[green]Deleted.[/]" : "[red]Delete failed.[/]";
+                this.pendingNotice = "[red]Delete failed or character was not found.[/]";
+                return false;
             }
-            else
-            {
-                this.ShowError(deleted);
-            }
+
+            this.pendingNotice = result.UnlinkedCampaignCopies > 0
+                ? $"[green]Deleted Vault character and unlinked {result.UnlinkedCampaignCopies} campaign copy point(s). Campaign copies remain playable but no longer sync to the Vault.[/]"
+                : "[green]Deleted Vault character and all its versions.[/]";
+            return true;
+        }
+
+        this.ShowError(response);
+        return false;
+    }
+
+    private async Task RestoreVaultCharacterFromCampaignAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var list = await this.client.SendAsync(new ListRecoverableVaultCharactersRequest
+        {
+            PlayerId = this.playerId.Value,
+        });
+        if (list is not ListRecoverableVaultCharactersResponse candidates)
+        {
+            this.ShowError(list);
+            return;
+        }
+
+        if (candidates.Candidates.Length == 0)
+        {
+            this.pendingNotice = "[grey]No campaign characters need Vault restoration: every owned campaign character is linked to an existing Vault row.[/]";
+            return;
+        }
+
+        var labels = candidates.Candidates.Select(VaultPresentationExperience.BuildRecoveryLabel).Append("Cancel").ToArray();
+        var index = ChooseIndex("Restore Character to Vault", labels, allowEscape: true);
+        if (index < 0 || index >= candidates.Candidates.Length)
+        {
+            return;
+        }
+
+        var candidate = candidates.Candidates[index];
+        if (!Confirm(VaultPresentationExperience.BuildRecoveryConfirmText(candidate)))
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new RecoverVaultCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            SourceKind = candidate.SourceKind,
+            SourceId = candidate.SourceId,
+            CampaignCharacterId = candidate.CampaignCharacterId,
+        });
+        if (response is VaultCharacterRecoveredEvent recovered)
+        {
+            this.pendingNotice = $"[green]Restored '{Markup.Escape(recovered.Character.Name)}' (L{recovered.Character.Level}) to the Vault as a new Original (v1) and re-linked the campaign copy.[/]";
+        }
+        else
+        {
+            this.ShowError(response);
         }
     }
 
@@ -15631,7 +15827,7 @@ internal sealed class TuiApplication
         }
 
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[grey]Sorted by most recently updated. Version is per vault copy/branch; branches are created only when progress diverges.[/]");
+        AnsiConsole.MarkupLine($"[grey]{Markup.Escape(VaultPresentationExperience.BuildVaultLegend())}[/]");
     }
 
     private void RenderLobby(LobbyStateMessage lobby, IReadOnlyList<ContentPackSummaryMessage>? installedPacks = null)

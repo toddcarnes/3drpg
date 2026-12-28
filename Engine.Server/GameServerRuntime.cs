@@ -529,6 +529,9 @@ public sealed class GameServerRuntime
             LobbyChatRequest request => this.HandleLobbyChat(request),
             ListVaultCharactersRequest request => await this.HandleListVaultAsync(request, cancellationToken),
             DeleteVaultCharacterRequest request => await this.HandleDeleteVaultAsync(request, cancellationToken),
+            CopyVaultCharacterRequest request => await this.HandleCopyVaultAsync(request, cancellationToken),
+            ListRecoverableVaultCharactersRequest request => await this.HandleListRecoverableVaultCharactersAsync(request, cancellationToken),
+            RecoverVaultCharacterRequest request => await this.HandleRecoverVaultCharacterAsync(request, cancellationToken),
             ImportVaultCharacterRequest request => await this.HandleImportVaultAsync(request, cancellationToken),
             SyncVaultCharacterRequest request => await this.HandleSyncVaultCharacterAsync(request, cancellationToken),
             StartCharacterRepairRequest request => await this.HandleStartCharacterRepairAsync(request, cancellationToken),
@@ -897,6 +900,7 @@ public sealed class GameServerRuntime
         }
 
         this.AttachRuntimePersistence(created);
+        this.RecordSessionVaultProvenanceAsync(created, logLink: true).GetAwaiter().GetResult();
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
         this.RegisterLobbyParticipants(created.State.GameId, lobby);
@@ -7000,11 +7004,43 @@ public sealed class GameServerRuntime
             SourceSaveId: string.IsNullOrWhiteSpace(session.SaveId) ? null : session.SaveId,
             SourceSaveName: string.IsNullOrWhiteSpace(session.DisplayName) ? null : session.DisplayName);
 
+    private async Task RecordSessionVaultProvenanceAsync(
+        GameSession session,
+        bool logLink,
+        CancellationToken cancellationToken = default)
+    {
+        var provenance = this.BuildVaultProvenance(session);
+        var seen = new HashSet<Guid>();
+        foreach (var character in session.State.Characters.Values)
+        {
+            if (character.VaultCharacterId is not { } vaultId || !seen.Add(vaultId))
+            {
+                continue;
+            }
+
+            await this.Vault.RecordProvenanceAsync(character.OwnerId, vaultId, provenance, cancellationToken);
+            if (logLink)
+            {
+                var loaded = await this.Vault.GetAsync(character.OwnerId, vaultId, cancellationToken: cancellationToken);
+                var row = loaded.Summary?.Provenance;
+                var linkKind = row?.IsBranch == true
+                    ? "a Branch copy (its own Vault history; the original remains separate)"
+                    : row?.IsCopy == true
+                        ? "a Copy (the original remains untouched)"
+                        : "its Original Vault character (campaign progress will update that Vault row)";
+                this.AppendSessionLog(
+                    session.State.GameId,
+                    $"Vault link: '{character.Name}' is linked to {linkKind}.");
+            }
+        }
+    }
+
     private VaultCharacterSummaryMessage ToVaultSummaryMessage(
         VaultCharacterSummary summary,
         IReadOnlyList<SaveMetadata> linkedSaves)
     {
-        var primarySave = linkedSaves.OrderByDescending(save => save.UpdatedAt).FirstOrDefault();
+        var orderedSaves = linkedSaves.OrderByDescending(save => save.UpdatedAt).ToArray();
+        var primarySave = orderedSaves.FirstOrDefault();
         var provenance = summary.Provenance;
         var campaignId = primarySave?.CampaignId ?? provenance?.CampaignId;
         var campaignName = ResolveCampaignDisplayName(campaignId) ?? provenance?.CampaignName;
@@ -7012,6 +7048,7 @@ public sealed class GameServerRuntime
         var sourceSaveId = primarySave?.SaveId ?? provenance?.SourceSaveId;
         var sourceSaveName = primarySave?.DisplayName ?? provenance?.SourceSaveName;
         var isBranch = provenance?.IsBranch == true;
+        var isCopy = provenance?.IsCopy == true;
         var isLinked = linkedSaves.Count > 0;
         return new VaultCharacterSummaryMessage
         {
@@ -7031,8 +7068,267 @@ public sealed class GameServerRuntime
             SourceSaveName = sourceSaveName,
             OriginVaultCharacterId = provenance?.OriginVaultCharacterId,
             IsBranch = isBranch,
-            IsOrphaned = isBranch && !isLinked,
+            IsOrphaned = (isBranch || isCopy) && !isLinked && !string.IsNullOrWhiteSpace(provenance?.SourceSaveId),
             IsLinked = isLinked,
+            IsCopy = isCopy,
+            IsOriginal = !isBranch && !isCopy,
+            LinkedSaveNames = orderedSaves
+                .Select(save => string.IsNullOrWhiteSpace(save.DisplayName) ? save.SaveId : save.DisplayName)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray(),
+        };
+    }
+
+    private async Task<object> HandleCopyVaultAsync(CopyVaultCharacterRequest request, CancellationToken cancellationToken)
+    {
+        var copied = await this.Vault.CopyAsync(request.PlayerId, request.VaultCharacterId, cancellationToken);
+        if (!copied.Success || copied.Summary is null)
+        {
+            return new LobbyErrorEvent
+            {
+                Code = copied.Code.ToString().ToLowerInvariant(),
+                Message = copied.Error ?? "Could not copy vault character.",
+            };
+        }
+
+        return new VaultCharacterCopiedEvent
+        {
+            PlayerId = request.PlayerId,
+            SourceVaultCharacterId = request.VaultCharacterId,
+            Character = this.ToVaultSummaryMessage(copied.Summary, Array.Empty<SaveMetadata>()),
+        };
+    }
+
+    private async Task<object> HandleListRecoverableVaultCharactersAsync(
+        ListRecoverableVaultCharactersRequest request,
+        CancellationToken cancellationToken)
+    {
+        var candidates = new List<RecoverableVaultCharacterMessage>();
+        var vaultExists = new Dictionary<Guid, bool>();
+
+        async Task<bool> VaultExistsAsync(Guid vaultId)
+        {
+            if (!vaultExists.TryGetValue(vaultId, out var exists))
+            {
+                var loaded = await this.Vault.GetAsync(request.PlayerId, vaultId, cancellationToken: cancellationToken);
+                exists = loaded.Success;
+                vaultExists[vaultId] = exists;
+            }
+
+            return exists;
+        }
+
+        foreach (var session in this.sessions.Values)
+        {
+            GameState state;
+            try
+            {
+                state = session.State;
+            }
+            catch (ObjectDisposedException)
+            {
+                continue;
+            }
+
+            foreach (var character in state.Characters.Values.Where(c => c.OwnerId == request.PlayerId))
+            {
+                if (character.VaultCharacterId is { } linkedId && await VaultExistsAsync(linkedId))
+                {
+                    continue;
+                }
+
+                candidates.Add(new RecoverableVaultCharacterMessage
+                {
+                    SourceKind = "session",
+                    SourceId = state.GameId.ToString(),
+                    SourceLabel = session.DisplayName,
+                    CampaignCharacterId = character.Id,
+                    Name = character.Name,
+                    ClassId = character.ClassId,
+                    SpeciesId = character.SpeciesId,
+                    Level = character.Level,
+                    PreviousVaultCharacterId = character.VaultCharacterId,
+                    PreviousVaultBaseVersion = character.VaultBaseVersion,
+                    CampaignId = session.CampaignId,
+                    CampaignName = ResolveCampaignDisplayName(session.CampaignId),
+                    WorldName = session.WorldName,
+                });
+            }
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        foreach (var save in saves.Where(save => save.HostPlayerId == request.PlayerId && !save.Corrupt))
+        {
+            var loaded = await this.saveManager.LoadAsync(save.SaveId, cancellationToken);
+            if (!loaded.Success || loaded.State is null)
+            {
+                continue;
+            }
+
+            foreach (var character in loaded.State.Characters.Values.Where(c => c.OwnerId == request.PlayerId))
+            {
+                if (character.VaultCharacterId is { } linkedId && await VaultExistsAsync(linkedId))
+                {
+                    continue;
+                }
+
+                candidates.Add(new RecoverableVaultCharacterMessage
+                {
+                    SourceKind = "save",
+                    SourceId = save.SaveId,
+                    SourceLabel = save.DisplayName,
+                    CampaignCharacterId = character.Id,
+                    Name = character.Name,
+                    ClassId = character.ClassId,
+                    SpeciesId = character.SpeciesId,
+                    Level = character.Level,
+                    PreviousVaultCharacterId = character.VaultCharacterId,
+                    PreviousVaultBaseVersion = character.VaultBaseVersion,
+                    CampaignId = save.CampaignId,
+                    CampaignName = ResolveCampaignDisplayName(save.CampaignId),
+                    WorldName = save.WorldName,
+                });
+            }
+        }
+
+        return new ListRecoverableVaultCharactersResponse
+        {
+            PlayerId = request.PlayerId,
+            Candidates = candidates.ToArray(),
+        };
+    }
+
+    private async Task<object> HandleRecoverVaultCharacterAsync(
+        RecoverVaultCharacterRequest request,
+        CancellationToken cancellationToken)
+    {
+        var sourceKind = (request.SourceKind ?? string.Empty).Trim().ToLowerInvariant();
+        Character? character = null;
+        string? campaignId = null;
+        string? campaignName = null;
+        string? worldName = null;
+        string? sourceLabel = null;
+        GameSession? sourceSession = null;
+        SaveMetadata? sourceSave = null;
+        SaveLoadOutcome? loadedSave = null;
+        if (sourceKind == "session")
+        {
+            if (!Guid.TryParse(request.SourceId, out var gameId))
+            {
+                return Error("invalid_source", "Session source id must be a game id.");
+            }
+
+            sourceSession = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+            if (sourceSession is null)
+            {
+                return Error("source_not_found", "Source campaign session was not found.");
+            }
+
+            if (!sourceSession.State.Characters.TryGetValue(request.CampaignCharacterId, out character) ||
+                character.OwnerId != request.PlayerId)
+            {
+                return Error("character_not_found", "Campaign character was not found in the source session.");
+            }
+
+            campaignId = sourceSession.CampaignId;
+            campaignName = ResolveCampaignDisplayName(campaignId);
+            worldName = sourceSession.WorldName;
+            sourceLabel = sourceSession.DisplayName;
+        }
+        else if (sourceKind == "save")
+        {
+            var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+            sourceSave = saves.FirstOrDefault(save => string.Equals(save.SaveId, request.SourceId, StringComparison.OrdinalIgnoreCase));
+            if (sourceSave is null || sourceSave.HostPlayerId != request.PlayerId)
+            {
+                return Error("source_not_found", "Source campaign save was not found.");
+            }
+
+            loadedSave = await this.saveManager.LoadAsync(sourceSave.SaveId, cancellationToken);
+            if (!loadedSave.Success || loadedSave.State is null ||
+                !loadedSave.State.Characters.TryGetValue(request.CampaignCharacterId, out character) ||
+                character.OwnerId != request.PlayerId)
+            {
+                return Error("character_not_found", "Campaign character was not found in the source save.");
+            }
+
+            campaignId = sourceSave.CampaignId;
+            campaignName = ResolveCampaignDisplayName(campaignId);
+            worldName = sourceSave.WorldName;
+            sourceLabel = sourceSave.DisplayName;
+        }
+        else
+        {
+            return Error("invalid_source", "SourceKind must be 'session' or 'save'.");
+        }
+
+        if (character.VaultCharacterId is { } existingVaultId)
+        {
+            var existing = await this.Vault.GetAsync(request.PlayerId, existingVaultId, cancellationToken: cancellationToken);
+            if (existing.Success)
+            {
+                return Error("vault_character_exists", "This campaign character is already linked to an existing Vault character.");
+            }
+        }
+
+        var provenance = new VaultCharacterProvenance(
+            CampaignId: string.IsNullOrWhiteSpace(campaignId) ? null : campaignId,
+            CampaignName: campaignName,
+            WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName,
+            SourceSaveId: sourceKind == "save" ? sourceSave!.SaveId : null,
+            SourceSaveName: sourceKind == "save" ? sourceLabel : null);
+        var recoveredCharacter = character with
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = request.PlayerId,
+            VaultCharacterId = null,
+            VaultBaseVersion = null,
+        };
+        var created = await this.Vault.CreateAsync(request.PlayerId, recoveredCharacter, cancellationToken, provenance);
+        if (!created.Success || created.Summary is null)
+        {
+            return Error(created.Code.ToString().ToLowerInvariant(), created.Error ?? "Could not restore character to Vault.");
+        }
+
+        var restoredVaultId = created.Summary.VaultCharacterId;
+        if (sourceSession is not null)
+        {
+            var state = sourceSession.State;
+            var characters = new Dictionary<Guid, Character>(state.Characters)
+            {
+                [character.Id] = character with { VaultCharacterId = restoredVaultId, VaultBaseVersion = 1 },
+            };
+            sourceSession.SetState(state with { Characters = characters }, markDirty: true);
+            sourceSession.RequestAutosave();
+        }
+        else if (loadedSave?.State is not null && sourceSave is not null)
+        {
+            var state = loadedSave.State;
+            var characters = new Dictionary<Guid, Character>(state.Characters)
+            {
+                [character.Id] = character with { VaultCharacterId = restoredVaultId, VaultBaseVersion = 1 },
+            };
+            var metadata = sourceSave with
+            {
+                UpdatedAt = DateTime.UtcNow,
+                LinkedVaultCharacterIds = null,
+            };
+            var saved = await this.saveManager.SaveSlotAsync(state with { Characters = characters }, metadata, cancellationToken);
+            if (!saved.Success)
+            {
+                return Error("save_failed", saved.Error ?? "Restored the Vault character, but could not update the campaign save link.");
+            }
+        }
+
+        var allSaves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var linkedSaves = allSaves.Where(save => (save.LinkedVaultCharacterIds ?? Array.Empty<Guid>()).Contains(restoredVaultId)).ToArray();
+        return new VaultCharacterRecoveredEvent
+        {
+            PlayerId = request.PlayerId,
+            CampaignCharacterId = character.Id,
+            SourceKind = sourceKind,
+            SourceId = request.SourceId,
+            Character = this.ToVaultSummaryMessage(created.Summary, linkedSaves),
         };
     }
 
@@ -7049,12 +7345,86 @@ public sealed class GameServerRuntime
 
     private async Task<object> HandleDeleteVaultAsync(DeleteVaultCharacterRequest request, CancellationToken cancellationToken)
     {
+        var linkedSessionCharacters = new List<(GameSession Session, Guid CharacterId)>();
+        foreach (var session in this.sessions.Values)
+        {
+            try
+            {
+                foreach (var character in session.State.Characters.Values.Where(c => c.VaultCharacterId == request.VaultCharacterId))
+                {
+                    linkedSessionCharacters.Add((session, character.Id));
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var linkedSaves = saves
+            .Where(save => (save.LinkedVaultCharacterIds ?? Array.Empty<Guid>()).Contains(request.VaultCharacterId))
+            .ToArray();
+        var inUse = linkedSessionCharacters.Count > 0 || linkedSaves.Length > 0;
+        if (inUse && !request.Unlink)
+        {
+            var details = linkedSaves
+                .Select(save => $"'{save.DisplayName}' ({ResolveCampaignDisplayName(save.CampaignId) ?? save.CampaignId ?? "campaign"})")
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (linkedSessionCharacters.Count > 0)
+            {
+                details.Insert(0, $"{linkedSessionCharacters.Select(item => item.Session.DisplayName).Distinct(StringComparer.Ordinal).Count()} active campaign session(s)");
+            }
+
+            return new LobbyErrorEvent
+            {
+                Code = "vault_character_in_use",
+                Message = $"This Vault character is still used by {string.Join(", ", details)}. Campaign copies remain playable, but deleting will unlink them so they stop syncing to the Vault. Confirm Delete and Unlink to continue.",
+            };
+        }
+
+        var unlinkedCount = 0;
+        if (request.Unlink)
+        {
+            foreach (var group in linkedSessionCharacters.GroupBy(item => item.Session))
+            {
+                var session = group.Key;
+                var state = session.State;
+                var characters = new Dictionary<Guid, Character>(state.Characters);
+                foreach (var characterId in group.Select(item => item.CharacterId).Distinct())
+                {
+                    if (characters.TryGetValue(characterId, out var character))
+                    {
+                        characters[characterId] = character with { VaultCharacterId = null, VaultBaseVersion = null };
+                        unlinkedCount++;
+                    }
+                }
+
+                session.SetState(state with { Characters = characters }, markDirty: true);
+                session.RequestAutosave();
+            }
+
+            foreach (var save in linkedSaves)
+            {
+                if (this.IsSaveInUse(save.SaveId))
+                {
+                    continue;
+                }
+
+                if (await this.saveManager.DetachVaultCharacterAsync(save.SaveId, request.VaultCharacterId, cancellationToken))
+                {
+                    unlinkedCount++;
+                }
+            }
+        }
+
         var deleted = await this.Vault.DeleteAsync(request.PlayerId, request.VaultCharacterId, cancellationToken);
         return new VaultCharacterDeletedEvent
         {
             PlayerId = request.PlayerId,
             VaultCharacterId = request.VaultCharacterId,
             Deleted = deleted,
+            UnlinkedCampaignCopies = unlinkedCount,
         };
     }
 
@@ -10882,6 +11252,7 @@ public sealed class GameServerRuntime
         this.sessionWorlds[restoredSession.State.GameId] = restoredRuntime;
         this.RestorePendingTravel(loaded.State);
         this.AttachRuntimePersistence(restoredSession);
+        this.RecordSessionVaultProvenanceAsync(restoredSession, logLink: false).GetAwaiter().GetResult();
 
         if (modsChanged)
         {
@@ -11315,6 +11686,7 @@ public sealed class GameServerRuntime
         };
         this.RestorePendingTravel(loaded.State);
         this.AttachRuntimePersistence(session);
+        this.RecordSessionVaultProvenanceAsync(session, logLink: false).GetAwaiter().GetResult();
         this.sessions[session.SessionId] = session;
         this.RegisterLobbyParticipants(session.State.GameId, lobby);
         return session;
@@ -11618,6 +11990,17 @@ public sealed class GameServerRuntime
 
             if (!sync.Success)
             {
+                if (sync.Code == VaultErrorCode.NotFound)
+                {
+                    updatedCharacters[character.Id] = character with { VaultCharacterId = null, VaultBaseVersion = null };
+                    changed = true;
+                    this.vaultSyncSignatures.TryRemove(signatureKey, out _);
+                    this.AppendSessionLog(
+                        stateSnapshot.GameId,
+                        $"Vault character for {character.Name} no longer exists; the campaign copy is now standalone.");
+                    continue;
+                }
+
                 this.AppendSessionLog(stateSnapshot.GameId, $"Vault sync failed for {character.Name}: {sync.Error ?? "unknown error"}. Progress remains in the campaign save and will retry at the next checkpoint.");
                 continue;
             }

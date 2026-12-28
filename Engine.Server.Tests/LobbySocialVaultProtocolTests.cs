@@ -151,6 +151,9 @@ public sealed class LobbySocialVaultProtocolTests
             IsBranch = true,
             IsOrphaned = false,
             IsLinked = true,
+            IsCopy = false,
+            IsOriginal = false,
+            LinkedSaveNames = new[] { "Save A" },
         });
         Assert.Equal(vaultId, summary.VaultCharacterId);
         Assert.Equal("watchtower-frontier", summary.CampaignId);
@@ -162,11 +165,44 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.True(summary.IsBranch);
         Assert.False(summary.IsOrphaned);
         Assert.True(summary.IsLinked);
+        Assert.False(summary.IsCopy);
+        Assert.False(summary.IsOriginal);
+        Assert.Equal(new[] { "Save A" }, summary.LinkedSaveNames);
+        var copied = RoundTrip(new VaultCharacterCopiedEvent
+        {
+            PlayerId = playerId,
+            SourceVaultCharacterId = vaultId,
+            Character = summary,
+        });
+        Assert.Equal(vaultId, copied.SourceVaultCharacterId);
+        var recoverable = RoundTrip(new ListRecoverableVaultCharactersResponse
+        {
+            PlayerId = playerId,
+            Candidates = new[]
+            {
+                new RecoverableVaultCharacterMessage
+                {
+                    SourceKind = "save",
+                    SourceId = "save-a",
+                    SourceLabel = "Save A",
+                    CampaignCharacterId = Guid.NewGuid(),
+                    Name = "Aria",
+                    ClassId = "fighter",
+                    SpeciesId = "human",
+                    Level = 4,
+                },
+            },
+        });
+        Assert.Single(recoverable.Candidates);
+        Assert.Equal("save", RoundTrip(new RecoverVaultCharacterRequest { PlayerId = playerId, SourceKind = "save", SourceId = "save-a", CampaignCharacterId = Guid.NewGuid() }).SourceKind);
+        Assert.Equal("save", RoundTrip(new VaultCharacterRecoveredEvent { PlayerId = playerId, SourceKind = "save", SourceId = "save-a", Character = summary }).SourceKind);
         var list = RoundTrip(new VaultListResponse { PlayerId = playerId, Characters = new[] { summary } });
         Assert.Single(list.Characters);
         Assert.Equal(playerId, RoundTrip(new ListVaultCharactersRequest { PlayerId = playerId }).PlayerId);
         Assert.Equal(2, RoundTrip(new GetVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId, Version = 2 }).Version);
-        Assert.Equal(vaultId, RoundTrip(new DeleteVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId }).VaultCharacterId);
+        var deleteRequest = RoundTrip(new DeleteVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId, Unlink = true });
+        Assert.Equal(vaultId, deleteRequest.VaultCharacterId);
+        Assert.True(deleteRequest.Unlink);
         var imported = RoundTrip(new ImportVaultCharacterResponse
         {
             PlayerId = playerId,

@@ -379,7 +379,19 @@ Gets the SQLite database path.
 
 ### Methods
 
-#### `public Task<VaultOperationResult> CreateAsync(Guid ownerPlayerId, Character character, CancellationToken cancellationToken)`
+#### `public Task<VaultOperationResult> CopyAsync(Guid ownerPlayerId, Guid sourceVaultCharacterId, CancellationToken cancellationToken)`
+
+Creates an independent copy of a vault character's current version.
+
+**Parameters:**
+
+- `ownerPlayerId` (`Guid`): Owning player id.
+- `sourceVaultCharacterId` (`Guid`): Source vault character id.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Copy operation result; summary/version refer to the new copy.
+
+#### `public Task<VaultOperationResult> CreateAsync(Guid ownerPlayerId, Character character, CancellationToken cancellationToken, VaultCharacterProvenance? provenance)`
 
 Creates a new version-1 vault character for a player.
 
@@ -388,6 +400,7 @@ Creates a new version-1 vault character for a player.
 - `ownerPlayerId` (`Guid`): Owning player id.
 - `character` (`Character`): Character to store.
 - `cancellationToken` (`CancellationToken`): Cancellation token.
+- `provenance` (`VaultCharacterProvenance?`): Optional provenance metadata for copies/recovered rows.
 
 **Returns:** Vault operation result.
 
@@ -463,6 +476,19 @@ Lists vault character summaries for a player.
 - `cancellationToken` (`CancellationToken`): Cancellation token.
 
 **Returns:** Vault character summaries sorted by last update descending.
+
+#### `public Task<bool> RecordProvenanceAsync(Guid ownerPlayerId, Guid vaultCharacterId, VaultCharacterProvenance provenance, CancellationToken cancellationToken)`
+
+Updates stored provenance metadata for a vault character without changing its version.
+
+**Parameters:**
+
+- `ownerPlayerId` (`Guid`): Owning player id.
+- `vaultCharacterId` (`Guid`): Vault character id.
+- `provenance` (`VaultCharacterProvenance`): Provenance to merge.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** True when the vault character was found/owned and updated.
 
 #### `public Task SetRequiredPackIdsAsync(Guid vaultCharacterId, IReadOnlyList<string> requiredPackIds, CancellationToken cancellationToken)`
 
@@ -2307,6 +2333,18 @@ Creates an automatic timestamped backup copy of a save file before modifying its
 
 _Documentation inherited from a base type or interface._
 
+#### `public Task<bool> DetachVaultCharacterAsync(string saveId, Guid vaultCharacterId, CancellationToken cancellationToken)`
+
+Detaches a deleted Vault character link from a save slot's latest snapshot and metadata.
+
+**Parameters:**
+
+- `saveId` (`string`): Save slot id.
+- `vaultCharacterId` (`Guid`): Vault character id to detach.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** True when the save was updated or did not reference the vault id.
+
 #### `public Task<SaveOperationResult> DuplicateSaveAsync(string sourceSaveId, string targetSaveId, string displayName, CancellationToken cancellationToken)`
 
 Duplicates a save slot into a new slot file, copying the latest snapshot and metadata while marking the copy as manual and resetting its timestamps.
@@ -3677,7 +3715,7 @@ Optional provenance metadata describing where a vault character copy came from.
 
 ### Constructors
 
-#### `public VaultCharacterProvenance(string? CampaignId, string? CampaignName, string? WorldName, string? SourceSaveId, string? SourceSaveName, Guid? OriginVaultCharacterId, bool IsBranch)`
+#### `public VaultCharacterProvenance(string? CampaignId, string? CampaignName, string? WorldName, string? SourceSaveId, string? SourceSaveName, Guid? OriginVaultCharacterId, bool IsBranch, bool IsCopy)`
 
 Optional provenance metadata describing where a vault character copy came from.
 
@@ -3688,8 +3726,9 @@ Optional provenance metadata describing where a vault character copy came from.
 - `WorldName` (`string?`): Optional player-facing procedural world name.
 - `SourceSaveId` (`string?`): Most recent campaign save slot id that synced this copy.
 - `SourceSaveName` (`string?`): Most recent campaign save display name.
-- `OriginVaultCharacterId` (`Guid?`): Original vault character id when this row was created as a divergence branch.
+- `OriginVaultCharacterId` (`Guid?`): Original vault character id when this row was created as a divergence branch or explicit copy.
 - `IsBranch` (`bool`): Whether this row was created as a divergence branch/copy.
+- `IsCopy` (`bool`): Whether this row was created as an explicit independent copy of another vault row.
 
 ### Properties
 
@@ -3705,9 +3744,13 @@ Human-readable campaign name associated with the copy.
 
 Whether this row was created as a divergence branch/copy.
 
+#### `public bool IsCopy { get; init; }`
+
+Whether this row was created as an explicit independent copy of another vault row.
+
 #### `public Guid? OriginVaultCharacterId { get; init; }`
 
-Original vault character id when this row was created as a divergence branch.
+Original vault character id when this row was created as a divergence branch or explicit copy.
 
 #### `public string? SourceSaveId { get; init; }`
 
