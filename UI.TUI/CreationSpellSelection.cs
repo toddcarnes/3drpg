@@ -31,4 +31,12 @@ internal static class CreationSpellSelection
         var allowed = new HashSet<string>(spellbook, StringComparer.OrdinalIgnoreCase);
         return levelOneSpells.Where(option => allowed.Contains(option.Id)).ToArray();
     }
+
+    /// <summary>
+    /// Determines whether a creation preview belongs to a spellcasting character.
+    /// </summary>
+    /// <param name="preview">Server-derived creation preview.</param>
+    /// <returns>True when the selected class can cast spells.</returns>
+    public static bool HasSpellcasting(CreationPreviewMessage? preview)
+        => preview?.SpellSaveDC is not null;
 }

@@ -658,7 +658,7 @@ Steps may be skipped or revisited via navigation choices; do not assume a fixed 
 | 6 | `SetEquipment` | `ClassEquipmentOptionId` (or `Id` fallback) and `BackgroundEquipmentOptionId` (or `SecondaryId` fallback) — use the raw option ids from `CreationOptionMessage.Metadata["optionId"]` for the `class:`/`background:` options, not the display-prefixed option ids. |
 | 7 | `SetSpells` | `Cantrips[]`, `PreparedSpells[]`, `Spellbook[]`, `Invocations[]` (all optional arrays; respect class limits from metadata/options). |
 | 8 | `NavigateBack` | No other fields; moves to the previous available step, skipping non-interactive steps (such as fully resolved `FeaturesAndLanguages`, or `Spells` for non-spellcasting classes). |
-| 9 | `NavigateToStep` | `TargetStep` = `CreationStep` integer. Only the current or an earlier step is allowed (`invalid_step` if targeting a later step); use `NavigateBack` for the previous step. |
+| 9 | `NavigateToStep` | `TargetStep` = `CreationStep` integer. Only the current or an earlier step is allowed (`invalid_step` if targeting a later step or `Spells` for a non-spellcasting class); use `NavigateBack` for the previous step. |
 | 10 | `SelectFeatureChoice` | `Id` = pending choice key (from metadata `choiceKey`) or empty; `Ids` = selected option ids (or `SecondaryId` fallback as a single id). The server validates against the next unresolved choice. |
 | 11 | `SetAlignment` | `Id` = alignment option id (one of the alignment ids returned in the Details step options). This updates alignment only and does **not** advance steps; follow with `SetName` (or include `SecondaryId` on `SetName`) to advance from Details to Review. |
 

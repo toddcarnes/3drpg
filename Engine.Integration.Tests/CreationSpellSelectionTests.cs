@@ -57,6 +57,14 @@ public sealed class CreationSpellSelectionTests : IDisposable
     }
 
     [Fact]
+    public void HasSpellcasting_RequiresSpellSaveDcPreview()
+    {
+        Assert.True(CreationSpellSelection.HasSpellcasting(new CreationPreviewMessage { SpellSaveDC = 13 }));
+        Assert.False(CreationSpellSelection.HasSpellcasting(new CreationPreviewMessage()));
+        Assert.False(CreationSpellSelection.HasSpellcasting(null));
+    }
+
+    [Fact]
     public async Task WizardCreation_PreparedOptionsComeFromSpellbookAndSubmissionAdvances()
     {
         var runtime = new GameServerRuntime(

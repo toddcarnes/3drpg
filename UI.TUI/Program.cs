@@ -1141,7 +1141,7 @@ internal sealed class TuiApplication
 
                 if (reviewAction == "Back to Edit")
                 {
-                    var editSteps = new (string Label, int Value)[]
+                    var editSteps = new List<(string Label, int Value)>
                     {
                         ("Class", 0),
                         ("Background", 1),
@@ -1149,9 +1149,12 @@ internal sealed class TuiApplication
                         ("Ability Scores", 3),
                         ("Equipment", 4),
                         ("Features & Languages", 5),
-                        ("Spells", 6),
                         ("Details", 7),
                     };
+                    if (CreationSpellSelection.HasSpellcasting(controller.Preview))
+                    {
+                        editSteps.Insert(editSteps.Count - 1, ("Spells", 6));
+                    }
                     var picked = Choose("Edit Creation Step", editSteps.Select(entry => entry.Label).Append("Back").ToList());
                     var target = editSteps.FirstOrDefault(entry => entry.Label == picked);
                     if (!string.IsNullOrEmpty(target.Label))

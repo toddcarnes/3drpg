@@ -389,7 +389,7 @@ public static class CharacterCreationRules
                 CreationChoiceKind.SetName => ApplyName(state, choice, rng),
                 CreationChoiceKind.SetAlignment => ApplyAlignment(state, choice, rng),
                 CreationChoiceKind.NavigateBack => NavigateBack(state, content, rng),
-                CreationChoiceKind.NavigateToStep => NavigateTo(state, choice, rng),
+                CreationChoiceKind.NavigateToStep => NavigateTo(state, choice, content, rng),
                 CreationChoiceKind.SelectClass => ApplyClass(state, choice, content, rng),
                 CreationChoiceKind.SelectSkills => ApplySkills(state, choice, content, rng),
                 CreationChoiceKind.SelectSpecies => ApplySpecies(state, choice, content, rng),
@@ -1062,14 +1062,17 @@ public static class CharacterCreationRules
         {
             CreationStep.FeaturesAndLanguages => GetPendingFeatureChoices(state, content)
                 .Any(choice => !IsPendingFeatureChoiceResolved(state, choice)),
-            CreationStep.Spells => !string.IsNullOrWhiteSpace(state.ClassId) &&
-                content.Classes.TryGetValue(state.ClassId, out var classDefinition) &&
-                classDefinition.Spellcasting is not null,
+            CreationStep.Spells => IsSpellcastingAvailable(state, content),
             _ => true,
         };
     }
 
-    private static CreationResult NavigateTo(CreationState state, CreationChoice choice, RngState rng)
+    private static bool IsSpellcastingAvailable(CreationState state, GameContent content)
+        => !string.IsNullOrWhiteSpace(state.ClassId) &&
+           content.Classes.TryGetValue(state.ClassId, out var classDefinition) &&
+           classDefinition.Spellcasting is not null;
+
+    private static CreationResult NavigateTo(CreationState state, CreationChoice choice, GameContent content, RngState rng)
     {
         if (choice.TargetStep is null)
         {
@@ -1079,6 +1082,11 @@ public static class CharacterCreationRules
         if (GetStepNumber(choice.TargetStep.Value) > GetStepNumber(state.CurrentStep) && choice.TargetStep.Value != state.CurrentStep)
         {
             return Fail(state, rng, "invalid_step", "Creation choices must be made in order.");
+        }
+
+        if (choice.TargetStep.Value == CreationStep.Spells && !IsSpellcastingAvailable(state, content))
+        {
+            return Fail(state, rng, "invalid_step", "Spell selection is not available for non-spellcasting classes.");
         }
 
         return new CreationResult(true, state with { CurrentStep = choice.TargetStep.Value }, null, rng);

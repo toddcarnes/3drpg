@@ -297,6 +297,40 @@ public sealed class CharacterCreationTests
     }
 
     [Fact]
+    public async Task NavigateToStep_RejectsSpellsForNonCastersAndAllowsForCasters()
+    {
+        var content = await this.LoadContentAsync();
+
+        var fighter = CreateFighterDraft(content, Guid.NewGuid());
+        var fighterToSpells = Apply(
+            fighter,
+            new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.Spells),
+            content);
+        Assert.False(fighterToSpells.Success);
+        Assert.Equal("invalid_step", fighterToSpells.Error!.Code);
+
+        var wizard = CreateWizardDraft(content, Guid.NewGuid());
+        wizard = AssertSuccess(Apply(
+            wizard,
+            new CreationChoice(
+                CreationChoiceKind.SetSpells,
+                Cantrips: new[] { "fire-bolt", "light", "prestidigitation" },
+                PreparedSpells: new[] { "magic-missile", "shield", "detect-magic", "charm-person" },
+                Spellbook: new[] { "magic-missile", "shield", "detect-magic", "charm-person", "burning-hands", "chromatic-orb" }),
+            content)).State;
+        wizard = AssertSuccess(Apply(
+            wizard,
+            new CreationChoice(CreationChoiceKind.SetName, Id: "Elara", SecondaryId: "NeutralGood"),
+            content)).State;
+        Assert.Equal(CreationStep.Review, wizard.CurrentStep);
+        wizard = AssertSuccess(Apply(
+            wizard,
+            new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.Spells),
+            content)).State;
+        Assert.Equal(CreationStep.Spells, wizard.CurrentStep);
+    }
+
+    [Fact]
     public async Task AbilityScoreMethods_ValidateStandardArrayPointBuyAndRolledScores()
     {
         var content = await this.LoadContentAsync();
