@@ -58,10 +58,65 @@ public static partial class CombatRules
             var initiativeProficiency = characterEffects.InitiativeProficiency
                 ? ProficiencyBonus.ForLevel(character.Level)
                 : 0;
+            var initiativeAdvantage = new List<AdvantageState>();
+            if (isSurprised)
+            {
+                initiativeAdvantage.Add(AdvantageState.Disadvantage);
+            }
+
+            if (characterEffects.HasAdvantage("initiative") || characterEffects.HasAdvantage("all"))
+            {
+                initiativeAdvantage.Add(AdvantageState.Advantage);
+            }
+
             var (roll, nextRng) = rng.RollD20(
-                isSurprised ? AdvantageState.Disadvantage : AdvantageState.Normal,
+                initiativeAdvantage.Count == 0 ? AdvantageState.Normal : ModifierRules.AggregateAdvantage(initiativeAdvantage),
                 dexModifier + initiativeProficiency + characterEffects.InitiativeBonus - (character.Exhaustion * 2));
             rng = nextRng;
+            if (ClassFeatureRules.HasFeature(character, content, "perfect-focus-15"))
+            {
+                var focusState = ProgressionRules.GetFeatureResourceStates(character, content)
+                    .FirstOrDefault(resource => string.Equals(resource.FeatureId, ClassFeatureRules.FocusResource, StringComparison.OrdinalIgnoreCase));
+                if (focusState is not null && focusState.RemainingUses < 4)
+                {
+                    var restored = ClassFeatureRules.RestoreResource(combatant.Character ?? character, content, ClassFeatureRules.FocusResource, 4 - focusState.RemainingUses);
+                    combatant = combatant with { Character = restored };
+                }
+            }
+
+            if (ClassFeatureRules.HasFeature(character, content, "persistent-rage-15"))
+            {
+                var rageState = ProgressionRules.GetFeatureResourceStates(character, content)
+                    .FirstOrDefault(resource => string.Equals(resource.FeatureId, ClassFeatureRules.RageResource, StringComparison.OrdinalIgnoreCase));
+                if (rageState is not null && rageState.RemainingUses == 0)
+                {
+                    var restored = ClassFeatureRules.RestoreResource(combatant.Character ?? character, content, ClassFeatureRules.RageResource, 1);
+                    combatant = combatant with { Character = restored };
+                }
+            }
+
+            if (ClassFeatureRules.HasFeature(character, content, "superior-inspiration-18"))
+            {
+                var inspirationState = ProgressionRules.GetFeatureResourceStates(character, content)
+                    .FirstOrDefault(resource => string.Equals(resource.FeatureId, ClassFeatureRules.BardicInspirationResource, StringComparison.OrdinalIgnoreCase));
+                if (inspirationState is not null && inspirationState.RemainingUses < 2)
+                {
+                    var restored = ClassFeatureRules.RestoreResource(combatant.Character ?? character, content, ClassFeatureRules.BardicInspirationResource, 2 - inspirationState.RemainingUses);
+                    combatant = combatant with { Character = restored };
+                }
+            }
+
+            if (ClassFeatureRules.HasFeature(character, content, "archdruid-20"))
+            {
+                var shapeState = ProgressionRules.GetFeatureResourceStates(character, content)
+                    .FirstOrDefault(resource => string.Equals(resource.FeatureId, ClassFeatureRules.WildShapeResource, StringComparison.OrdinalIgnoreCase));
+                if (shapeState is not null && shapeState.RemainingUses == 0)
+                {
+                    var restored = ClassFeatureRules.RestoreResource(combatant.Character ?? character, content, ClassFeatureRules.WildShapeResource, 1);
+                    combatant = combatant with { Character = restored };
+                }
+            }
+
             combatant = combatant with { Initiative = roll.Total };
             combatants[combatant.Id] = combatant;
             events.Add(new CombatEvent("initiative_rolled", combatant.Id, null, roll.Total, isSurprised ? "surprised" : null));
@@ -93,10 +148,22 @@ public static partial class CombatRules
             return new CombatStartResult(new CombatState(Guid.NewGuid()), rng, false, "No combatants available.");
         }
 
-        var ordered = combatants.Values
+        var orderedEntries = combatants.Values
+            .Select(c => new { c.Id, c.Initiative, Dexterity = c.AbilityScores.Modifier(Ability.Dexterity), SecondTurn = false })
+            .ToList();
+        foreach (var thief in combatants.Values.Where(c =>
+                     c.IsPlayerCharacter &&
+                     c.Character is not null &&
+                     ClassFeatureRules.HasFeature(c.Character, content, "thiefs-reflexes")))
+        {
+            orderedEntries.Add(new { thief.Id, Initiative = thief.Initiative - 10, Dexterity = thief.AbilityScores.Modifier(Ability.Dexterity), SecondTurn = true });
+        }
+
+        var ordered = orderedEntries
             .OrderByDescending(c => c.Initiative)
-            .ThenByDescending(c => c.AbilityScores.Modifier(Ability.Dexterity))
+            .ThenByDescending(c => c.Dexterity)
             .ThenBy(c => c.Id)
+            .ThenBy(c => c.SecondTurn)
             .Select(c => c.Id)
             .ToArray();
         var allowances = combatants.Keys.ToDictionary(id => id, _ => CombatantAllowances.None with { Reactions = 1 });
@@ -214,6 +281,7 @@ public static partial class CombatRules
             CombatActionKind.Study => ResolveStudy(state, actor, action, context, rng),
             CombatActionKind.Utilize => ResolveUtilize(state, actor, action, context, rng),
             CombatActionKind.UseOption => ResolveUseOption(state, actor, action, context, rng),
+            CombatActionKind.UseFeature => ResolveUseFeature(state, actor, action, context, rng),
             CombatActionKind.Flee => ResolveFlee(state, actor, rng),
             CombatActionKind.OffhandAttack => ResolveAttack(state, actor, action, context, rng, offhandAttack: true),
             _ => Fail(state, rng, "Unsupported combat action."),
@@ -237,11 +305,24 @@ public static partial class CombatRules
 
         var state = result.State;
         var events = result.Events?.ToList() ?? new List<CombatEvent>();
-        var endsHidden = action.Kind == CombatActionKind.Attack ||
-            (action.Kind == CombatActionKind.CastSpell &&
-             !string.IsNullOrWhiteSpace(action.SpellId) &&
-             context.Content.Spells.TryGetValue(action.SpellId, out var spell) &&
-             spell.Components.Verbal);
+        var preserveHiddenWithSupremeSneak = false;
+        if (action.Kind == CombatActionKind.Attack &&
+            context.Scene is not null &&
+            state.Combatants.TryGetValue(actor.Id, out var liveActor) &&
+            ClassFeatureRules.HasFeatureEffect(liveActor.ActiveEffects, "supreme-sneak"))
+        {
+            preserveHiddenWithSupremeSneak = StealthRules.HasAdjacentCover(
+                context.Scene,
+                context.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>(),
+                liveActor.Position);
+        }
+
+        var endsHidden = !preserveHiddenWithSupremeSneak &&
+            (action.Kind == CombatActionKind.Attack ||
+             (action.Kind == CombatActionKind.CastSpell &&
+              !string.IsNullOrWhiteSpace(action.SpellId) &&
+              context.Content.Spells.TryGetValue(action.SpellId, out var spell) &&
+              spell.Components.Verbal));
         if (endsHidden && state.HiddenStates.ContainsKey(actor.Id))
         {
             state = StealthRules.ClearCombatHidden(state, actor.Id);
@@ -276,6 +357,15 @@ public static partial class CombatRules
             ability => character.AbilityScores.Modifier(ability)
                 + (derived.SavingThrows.Contains(ability) ? pb : 0)
                 + GetEffectBonus(effects.SaveBonuses, ability.ToString()));
+        if (effects.HasPassiveFeature("aura-of-protection-6"))
+        {
+            var auraBonus = character.AbilityScores.Modifier(Ability.Charisma);
+            foreach (var ability in Enum.GetValues<Ability>())
+            {
+                savingBonuses[ability] += auraBonus;
+            }
+        }
+
         var species = content.Species.GetValueOrDefault(character.SpeciesId);
         var position = exploration is not null && exploration.Positions.TryGetValue(character.Id, out var pos) ? pos : new GridPosition(0, 0);
         var armorClass = sheet.ArmorClass ?? InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores);
@@ -286,8 +376,8 @@ public static partial class CombatRules
             Team = "party",
             IsPlayerCharacter = true,
             Character = character,
-            Hp = character.CurrentHp,
-            MaxHp = character.MaxHp,
+            Hp = Math.Min(character.CurrentHp, sheet.MaxHp),
+            MaxHp = sheet.MaxHp,
             TempHp = character.TemporaryHp,
             ArmorClass = armorClass,
             Speed = (species?.Speed ?? 30) + effects.SpeedBonus,
@@ -782,6 +872,12 @@ public static partial class CombatRules
 
         var advantage = GetAttackAdvantage(actor, target, content, isOpportunityAttack);
         var effectiveBonus = (attackBonus ?? 0) - (actor.Exhaustion * 2);
+        effectiveBonus += GetActiveEffectRollBonus(actor.ActiveEffects);
+        if (actor.Character is not null && ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "sacred-weapon"))
+        {
+            effectiveBonus += actor.AbilityScores.Modifier(Ability.Charisma);
+        }
+
         var weaponCategory = activeWeaponDef?.Mechanics?.Weapon?.Category;
         var isRangedWeapon = weaponCategory?.Contains("Ranged", StringComparison.OrdinalIgnoreCase) == true;
         if (actorEffects is not null)
@@ -799,6 +895,13 @@ public static partial class CombatRules
         }
 
         var consumedVex = actor.VexTargetId == target.Id;
+        var consumedSteadyAim = ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "steady-aim-3");
+        var consumedStrokeOfLuck = ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "stroke-of-luck-20");
+        var remainingEffects = actor.ActiveEffects
+            .Where(effect =>
+                !(consumedSteadyAim && string.Equals(effect.Id, ClassFeatureRules.FeatureEffectId("steady-aim-3"), StringComparison.OrdinalIgnoreCase)) &&
+                !(consumedStrokeOfLuck && string.Equals(effect.Id, ClassFeatureRules.FeatureEffectId("stroke-of-luck-20"), StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
         var updatedActor = actor with
         {
             HasHelpAdvantage = false,
@@ -806,18 +909,36 @@ public static partial class CombatRules
             SapSourceId = null,
             VexTargetId = consumedVex ? null : actor.VexTargetId,
             VexSetRound = consumedVex ? null : actor.VexSetRound,
+            ActiveEffects = remainingEffects,
             AttackedThisTurn = actor.AttackedThisTurn.Contains(target.Id)
                 ? actor.AttackedThisTurn
                 : actor.AttackedThisTurn.Append(target.Id).ToArray(),
         };
+        if (updatedActor.Character is not null)
+        {
+            updatedActor = updatedActor with { Character = updatedActor.Character with { ActiveEffects = remainingEffects } };
+        }
+
         var (roll, nextRng) = rng.RollD20(advantage, effectiveBonus);
         var natural = roll.Rolls[0];
-        var isCrit = natural == 20 || (IsParalyzedOrUnconscious(target, content) && distanceFeet <= 5);
-        var isHit = natural != 1 && (natural == 20 || roll.Total >= target.ArmorClass);
+        if (consumedStrokeOfLuck)
+        {
+            natural = 20;
+            roll = roll with { Rolls = new[] { 20 }, Total = 20 + effectiveBonus };
+        }
+
+        var critThreshold = GetCriticalThreshold(actor, content);
+        var isCrit = natural >= critThreshold || (IsParalyzedOrUnconscious(target, content) && distanceFeet <= 5);
+        var isHit = natural != 1 && (natural >= critThreshold || natural == 20 || roll.Total >= target.ArmorClass);
         var events = new List<CombatEvent>
         {
             new("attack_roll", actor.Id, target.Id, roll.Total, isHit ? (isCrit ? "critical" : "hit") : "miss"),
         };
+        if (consumedStrokeOfLuck)
+        {
+            events.Add(new CombatEvent("feature_activated", actor.Id, target.Id, 20, "Stroke of Luck"));
+        }
+
         state = ReplaceCombatant(state, updatedActor);
         actor = updatedActor;
         var currentRng = nextRng;
@@ -829,6 +950,13 @@ public static partial class CombatRules
                 events.Add(new CombatEvent("damage", actor.Id, target.Id, grazeDamage, weaponDamageType.ToString()));
                 events.Add(new CombatEvent("weapon_mastery", actor.Id, target.Id, grazeDamage, $"Graze: dealt {grazeDamage} {weaponDamageType} damage on miss"));
                 state = CheckConcentrationOnDamage(state, target.Id, grazeDamage, content, ref currentRng, events);
+            }
+
+            if (actor.Character is not null && ClassFeatureRules.HasFeature(actor.Character, content, "studied-attacks-13"))
+            {
+                var studied = state.Combatants[actor.Id];
+                var studiedEffect = ClassFeatureRules.CreateFeatureEffect("studied-attacks-13", actor.Id, 2, target.Id.ToString());
+                state = ReplaceCombatant(state, studied with { ActiveEffects = ActiveEffectRules.Apply(studied.ActiveEffects, studiedEffect) });
             }
 
             if (activeMastery == WeaponMasteryProperty.Nick && activeWeaponDef is not null)
@@ -858,6 +986,20 @@ public static partial class CombatRules
             {
                 flatDamageBonus += GetEffectBonus(actorEffects.DamageBonuses, "spell");
             }
+        }
+
+        if (actor.Character is not null &&
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "rage-1") &&
+            (activeWeaponDef is not null || actor.MonsterId is null))
+        {
+            flatDamageBonus += ClassFeatureRules.GetRageDamageBonus(actor.Character);
+        }
+
+        if (actorEffects?.HasPassiveFeature("empowered-strikes-6") == true &&
+            activeWeaponDef is null &&
+            string.Equals(action.OptionDamageType, "force", StringComparison.OrdinalIgnoreCase))
+        {
+            damageParts = damageParts.Select(part => part with { DamageType = DamageType.Force }).ToList();
         }
 
         var appliedFlatBonus = false;
@@ -931,6 +1073,23 @@ public static partial class CombatRules
                 ref totalDamage);
         }
 
+        if (actor.Character is not null &&
+            ClassFeatureRules.HasFeature(actor.Character, content, "frenzy") &&
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "rage-1") &&
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "reckless-attack-2") &&
+            !actor.UsedTurnOptions.Contains("frenzy", StringComparer.OrdinalIgnoreCase))
+        {
+            var (frenzyRoll, frenzyRng) = currentRng.Roll(new DiceExpression(1, 6, 0));
+            currentRng = frenzyRng;
+            state = ApplyDamageToState(state, target.Id, frenzyRoll.Total, weaponDamageType, content, out var frenzyTaken, events);
+            totalDamage += frenzyTaken;
+            events.Add(new CombatEvent("feature_damage", actor.Id, target.Id, frenzyTaken, "Frenzy"));
+            if (state.Combatants.TryGetValue(actor.Id, out var frenzyActor))
+            {
+                state = ReplaceCombatant(state, MarkTurnOption(frenzyActor, "frenzy"));
+            }
+        }
+
         if (action.OnHitOptions is { Count: > 0 } onHitOptions)
         {
             state = ApplyOnHitOptions(
@@ -945,6 +1104,27 @@ public static partial class CombatRules
                 ref currentRng,
                 events,
                 ref totalDamage);
+            state = ApplyFeatureOnHitOptions(
+                state,
+                actor.Id,
+                target.Id,
+                onHitOptions,
+                action,
+                isCrit,
+                context,
+                ref currentRng,
+                events,
+                ref totalDamage);
+        }
+
+        if (state.Combatants.TryGetValue(actor.Id, out var markedActor) &&
+            ClassFeatureRules.HasFeatureEffect(markedActor.ActiveEffects, "favored-enemy-1", target.Id.ToString()))
+        {
+            var (hunterRoll, hunterRng) = currentRng.Roll(new DiceExpression(1, 6, 0));
+            currentRng = hunterRng;
+            state = ApplyDamageToState(state, target.Id, hunterRoll.Total, DamageType.Force, content, out var hunterTaken, events);
+            totalDamage += hunterTaken;
+            events.Add(new CombatEvent("feature_damage", actor.Id, target.Id, hunterTaken, "Hunter's Mark"));
         }
 
         if (state.Combatants.TryGetValue(target.Id, out var liveTarget) && liveTarget.Character is not null)
@@ -963,6 +1143,20 @@ public static partial class CombatRules
                 var withCondition = ApplyCondition(conditionedTarget, condition, actor.Id, action.DurationRounds ?? 10, content);
                 state = ReplaceCombatant(state, withCondition);
             }
+        }
+
+        if (state.Combatants.TryGetValue(target.Id, out var defeatedTarget) &&
+            (defeatedTarget.IsDead || defeatedTarget.Hp <= 0) &&
+            state.Combatants.TryGetValue(actor.Id, out var victoriousActor) &&
+            victoriousActor.Character is not null &&
+            ClassFeatureRules.HasFeature(victoriousActor.Character, content, "dark-ones-blessing"))
+        {
+            var blessingAmount = Math.Max(1, victoriousActor.AbilityScores.Modifier(Ability.Charisma) + ClassFeatureRules.GetClassLevel(victoriousActor.Character, "warlock"));
+            var oldTemp = victoriousActor.TempHp;
+            var newTemp = Math.Max(oldTemp, blessingAmount);
+            victoriousActor = victoriousActor with { TempHp = newTemp };
+            state = ReplaceCombatant(state, victoriousActor);
+            events.Add(new CombatEvent("temp_hp", actor.Id, actor.Id, newTemp - oldTemp, "Dark One's Blessing"));
         }
 
         state = CheckConcentrationOnDamage(state, target.Id, totalDamage, content, ref currentRng, events);
@@ -1005,8 +1199,19 @@ public static partial class CombatRules
             return "On-hit options require a player character.";
         }
 
+        var featureError = ValidateFeatureOnHitOptions(actor, optionIds, content);
+        if (featureError is not null)
+        {
+            return featureError;
+        }
+
         foreach (var optionId in optionIds)
         {
+            if (ClassFeatureRules.HasOnHitRuntime(optionId) || IsCunningStrikeRider(optionId))
+            {
+                continue;
+            }
+
             if (!isPactWeaponAttack)
             {
                 return $"Option '{optionId}' requires a hit with your pact weapon.";
@@ -1241,6 +1446,21 @@ public static partial class CombatRules
             }
 
             var expression = DiceExpression.Parse(rule.Dice);
+            if (rule.SneakAttackOnly)
+            {
+                var cunningCost = GetCunningStrikeDiceCost(action.OnHitOptions);
+                if (cunningCost > 0)
+                {
+                    var remainingDice = expression.Count - cunningCost;
+                    if (remainingDice <= 0)
+                    {
+                        continue;
+                    }
+
+                    expression = expression with { Count = remainingDice };
+                }
+            }
+
             if (isCrit)
             {
                 expression = expression with { Count = expression.Count * 2 };
@@ -1332,7 +1552,7 @@ public static partial class CombatRules
         RngState rng)
     {
         var events = new List<CombatEvent>();
-        var save = RollSavingThrow(target, saveAbility, saveDc, context.Content, rng);
+        var save = RollSavingThrow(target, saveAbility, saveDc, context.Content, rng, combatState: state);
         rng = save.Rng;
         events.Add(new CombatEvent("saving_throw", target.Id, null, save.Total, save.Success ? "success" : "failure"));
         var damageApplies = !save.Success || halfOnSuccess;
@@ -1344,6 +1564,7 @@ public static partial class CombatRules
                 var (damageRoll, afterDamage) = rng.Roll(DiceExpression.Parse(part.Dice));
                 rng = afterDamage;
                 var amount = save.Success ? damageRoll.Total / 2 : damageRoll.Total;
+                amount = ApplyEvasionDamage(target, saveAbility, save.Success, amount, context.Content);
                 state = ApplyDamageToState(state, target.Id, amount, part.DamageType, context.Content, out var damageTaken, events);
                 totalDamage += damageTaken;
                 events.Add(new CombatEvent("damage", actor.Id, target.Id, damageTaken, part.DamageType.ToString()));
@@ -1370,11 +1591,13 @@ public static partial class CombatRules
         CombatState state,
         CombatantState actor,
         CombatContext context,
-        RngState rng)
+        RngState rng,
+        bool bonusAction = false)
     {
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) ||
+            (bonusAction ? allowances.BonusActions < 1 : allowances.Actions < 1))
         {
-            return Fail(state, rng, "No Action remaining.");
+            return Fail(state, rng, bonusAction ? "No Bonus Action remaining." : "No Action remaining.");
         }
 
         if (actor.Character is null)
@@ -1407,7 +1630,12 @@ public static partial class CombatRules
             return Fail(state, rng, eligibility.Reason ?? "You cannot hide here.");
         }
 
-        state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
+        state = WithAllowances(
+            state,
+            actor.Id,
+            bonusAction
+                ? allowances with { BonusActions = allowances.BonusActions - 1 }
+                : allowances with { Actions = allowances.Actions - 1 });
         var check = StealthRules.RollCharacterStealth(actor.Character, context.Content, rng);
         rng = check.NextRngState;
         var events = new List<CombatEvent>
@@ -1742,12 +1970,38 @@ public static partial class CombatRules
             {
                 updated = ReplaceCombatant(updated, marked with { MultiattackDefenseSourceId = null });
             }
+
+            if (updated.Combatants.TryGetValue(endingActorId, out var endingCombatant))
+            {
+                var turnScoped = new[] { "reckless-attack-2", "steady-aim-3", "superior-hunters-defense" }
+                    .Select(id => ClassFeatureRules.FeatureEffectId(id))
+                    .Append("feature:supreme-sneak")
+                    .ToArray();
+                if (endingCombatant.ActiveEffects.Any(effect => turnScoped.Contains(effect.Id, StringComparer.OrdinalIgnoreCase)))
+                {
+                    var remainingEffects = endingCombatant.ActiveEffects
+                        .Where(effect => !turnScoped.Contains(effect.Id, StringComparer.OrdinalIgnoreCase))
+                        .ToArray();
+                    endingCombatant = endingCombatant with { ActiveEffects = remainingEffects };
+                    if (endingCombatant.Character is not null)
+                    {
+                        endingCombatant = endingCombatant with { Character = endingCombatant.Character with { ActiveEffects = remainingEffects } };
+                    }
+
+                    updated = ReplaceCombatant(updated, endingCombatant);
+                }
+            }
         }
         for (var attempts = 0; attempts < order.Count + 1; attempts++)
         {
             index++;
             if (index >= order.Count)
             {
+                if (round == 1)
+                {
+                    order = order.Distinct().ToArray();
+                }
+
                 index = 0;
                 round++;
                 updated = ExpireRoundEffects(updated);
@@ -1789,10 +2043,31 @@ public static partial class CombatRules
             updated = ClearMasteryDebuffsFromSource(updated, startActor.Id);
             if (!startActor.IsDead && startActor.Hp <= 0 && !startActor.IsStable && startActor.IsPlayerCharacter)
             {
-                startActor = ResolveDeathSave(startActor, ref rng, events);
+                startActor = ResolveDeathSave(startActor, content, ref rng, events);
             }
 
             updated = ReplaceCombatant(updated, startActor);
+            if (!startActor.IsDead &&
+                startActor.Hp > 0 &&
+                !string.Equals(startActor.Team, "party", StringComparison.OrdinalIgnoreCase))
+            {
+                var nimbusPaladin = updated.Combatants.Values.FirstOrDefault(candidate =>
+                    candidate.IsPlayerCharacter &&
+                    candidate.Character is not null &&
+                    !candidate.IsDead &&
+                    candidate.Hp > 0 &&
+                    !string.Equals(candidate.Team, startActor.Team, StringComparison.OrdinalIgnoreCase) &&
+                    ClassFeatureRules.HasFeatureEffect(candidate.ActiveEffects, "holy-nimbus") &&
+                    GridDistanceFeet(candidate.Position, startActor.Position) <= 30);
+                if (nimbusPaladin?.Character is not null)
+                {
+                    var nimbusDamage = Math.Max(1, nimbusPaladin.AbilityScores.Modifier(Ability.Charisma) + ProficiencyBonus.ForLevel(nimbusPaladin.Character.Level));
+                    updated = ApplyDamageToState(updated, startActor.Id, nimbusDamage, DamageType.Radiant, content, out var nimbusTaken, events);
+                    events.Add(new CombatEvent("feature_damage", nimbusPaladin.Id, startActor.Id, nimbusTaken, "Holy Nimbus"));
+                    startActor = updated.Combatants[startActor.Id];
+                }
+            }
+
             updated = CheckCombatEnd(updated);
             if (updated.Phase == CombatPhase.Ended)
             {
@@ -1816,10 +2091,17 @@ public static partial class CombatRules
         return new CombatResult(updated, rng, true, null, events);
     }
 
-    private static CombatantState ResolveDeathSave(CombatantState combatant, ref RngState rng, List<CombatEvent> events)
+    private static CombatantState ResolveDeathSave(CombatantState combatant, GameContent content, ref RngState rng, List<CombatEvent> events)
     {
         var (natural, next) = rng.NextDie(20);
         rng = next;
+        if (natural >= 18 &&
+            combatant.Character is not null &&
+            CharacterEffectRules.Derive(combatant.Character, content).HasPassiveFeature("survivor"))
+        {
+            natural = 20;
+        }
+
         var successes = combatant.DeathSaveSuccesses;
         var failures = combatant.DeathSaveFailures;
         var stable = combatant.IsStable;
@@ -1895,6 +2177,40 @@ public static partial class CombatRules
         if (HasConditionMechanic(target, content, m => m.ResistanceToAllDamage))
         {
             damage /= 2;
+        }
+
+        if (ClassFeatureRules.HasFeatureEffect(target.ActiveEffects, "rage-1") &&
+            damageType is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
+        {
+            damage /= 2;
+        }
+
+        if (ClassFeatureRules.HasFeatureEffect(target.ActiveEffects, "superior-hunters-defense"))
+        {
+            damage /= 2;
+        }
+
+        if (damage > 0 && target.Character is not null)
+        {
+            var targetEffects = CharacterEffectRules.Derive(target.Character, content);
+            var hasReaction = state.Allowances.TryGetValue(targetId, out var targetAllowance) && targetAllowance.Reactions > 0 && !IsIncapacitated(target, content);
+            if (hasReaction && targetEffects.HasPassiveFeature("uncanny-dodge-5"))
+            {
+                damage /= 2;
+                state = WithAllowances(state, targetId, targetAllowance! with { Reactions = targetAllowance.Reactions - 1 });
+                events?.Add(new CombatEvent("feature_activated", targetId, null, damage, "Uncanny Dodge"));
+            }
+            else if (hasReaction &&
+                     targetEffects.HasPassiveFeature("deflect-attacks-3") &&
+                     (damageType is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing ||
+                      targetEffects.HasPassiveFeature("deflect-energy-13")))
+            {
+                var reduction = 5 + target.AbilityScores.Modifier(Ability.Dexterity) + ClassFeatureRules.GetClassLevel(target.Character, "monk");
+                var reduced = Math.Max(0, damage - Math.Max(0, reduction));
+                events?.Add(new CombatEvent("feature_activated", targetId, null, damage - reduced, "Deflect Attacks"));
+                damage = reduced;
+                state = WithAllowances(state, targetId, targetAllowance! with { Reactions = targetAllowance.Reactions - 1 });
+            }
         }
 
         damageTaken = damage;
@@ -2075,13 +2391,25 @@ public static partial class CombatRules
         };
     }
 
+    private static int ApplyEvasionDamage(CombatantState target, Ability saveAbility, bool saved, int amount, GameContent content)
+    {
+        if (target.Character is null || saveAbility != Ability.Dexterity || IsIncapacitated(target, content))
+        {
+            return amount;
+        }
+
+        var effects = CharacterEffectRules.Derive(target.Character, content);
+        return effects.HasPassiveFeature("evasion-7") ? (saved ? 0 : amount / 2) : amount;
+    }
+
     private static (bool Success, int Total, RngState Rng) RollSavingThrow(
         CombatantState target,
         Ability ability,
         int dc,
         GameContent content,
         RngState rng,
-        bool extraDisadvantage = false)
+        bool extraDisadvantage = false,
+        CombatState? combatState = null)
     {
         var mechanics = GetActiveConditionMechanics(target, content).ToList();
         if (mechanics.Any(m => m.AutoFailSaves?.Contains(ability) == true) || IsIncapacitated(target, content))
@@ -2106,12 +2434,56 @@ public static partial class CombatRules
             }
         }
 
+        if (ClassFeatureRules.HasFeatureEffect(target.ActiveEffects, "rage-1") && ability == Ability.Strength)
+        {
+            advantageStates.Add(AdvantageState.Advantage);
+        }
+
         var bonus = target.SavingThrowBonuses.TryGetValue(ability, out var saveBonus)
             ? saveBonus
             : target.AbilityScores.Modifier(ability);
         bonus -= target.Exhaustion * 2;
+        bonus += GetActiveEffectRollBonus(target.ActiveEffects);
+        if (combatState is not null &&
+            target.Character is not null &&
+            !IsIncapacitated(target, content))
+        {
+            foreach (var paladin in combatState.Combatants.Values)
+            {
+                if (paladin.Id == target.Id ||
+                    paladin.Character is null ||
+                    paladin.IsDead ||
+                    paladin.Hp <= 0 ||
+                    !string.Equals(paladin.Team, target.Team, StringComparison.OrdinalIgnoreCase) ||
+                    IsIncapacitated(paladin, content))
+                {
+                    continue;
+                }
+
+                var paladinEffects = CharacterEffectRules.Derive(paladin.Character, content);
+                if (!paladinEffects.HasPassiveFeature("aura-of-protection-6"))
+                {
+                    continue;
+                }
+
+                var auraRange = paladinEffects.HasPassiveFeature("aura-expansion-18") ? 30 : 10;
+                if (GridDistanceFeet(paladin.Position, target.Position) <= auraRange)
+                {
+                    bonus += paladin.AbilityScores.Modifier(Ability.Charisma);
+                }
+            }
+        }
+
         var (roll, next) = rng.RollD20(ModifierRules.AggregateAdvantage(advantageStates), bonus);
-        return (roll.Total >= dc, roll.Total, next);
+        var total = roll.Total;
+        if (target.Character is not null &&
+            ability == Ability.Strength &&
+            CharacterEffectRules.Derive(target.Character, content).HasPassiveFeature("indomitable-might-18"))
+        {
+            total = Math.Max(total, target.Character.AbilityScores[Ability.Strength]);
+        }
+
+        return (total >= dc, total, next);
     }
 
     private static AdvantageState GetAttackAdvantage(
@@ -2151,6 +2523,29 @@ public static partial class CombatRules
             states.Add(AdvantageState.Disadvantage);
         }
 
+        if (ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "rage-1") ||
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "reckless-attack-2") ||
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "steady-aim-3") ||
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "studied-attacks-13", target.Id.ToString()))
+        {
+            states.Add(AdvantageState.Advantage);
+        }
+
+        if (actor.Character is not null &&
+            CharacterEffectRules.Derive(actor.Character, content).HasPassiveFeature("precise-hunter-17") &&
+            ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "favored-enemy-1", target.Id.ToString()))
+        {
+            states.Add(AdvantageState.Advantage);
+        }
+
+        if (ClassFeatureRules.HasFeatureEffect(target.ActiveEffects, "reckless-attack-2"))
+        {
+            states.Add(AdvantageState.Advantage);
+        }
+
+        var targetEffects = target.Character is not null
+            ? CharacterEffectRules.Derive(target.Character, content)
+            : null;
         if (actor.Character is not null)
         {
             var effects = CharacterEffectRules.Derive(actor.Character, content);
@@ -2163,15 +2558,22 @@ public static partial class CombatRules
             {
                 states.Add(AdvantageState.Disadvantage);
             }
+
+            if (targetEffects?.HasPassiveFeature("elusive-18") == true &&
+                !IsIncapacitated(target, content))
+            {
+                states.RemoveAll(state => state == AdvantageState.Advantage);
+            }
         }
 
-        if (target.Character is not null)
+        if (targetEffects is not null && isOpportunityAttack && targetEffects.OpportunityAttackDisadvantage)
         {
-            var targetEffects = CharacterEffectRules.Derive(target.Character, content);
-            if (isOpportunityAttack && targetEffects.OpportunityAttackDisadvantage)
-            {
-                states.Add(AdvantageState.Disadvantage);
-            }
+            states.Add(AdvantageState.Disadvantage);
+        }
+
+        if (targetEffects?.HasPassiveFeature("elusive-18") == true && !IsIncapacitated(target, content))
+        {
+            states.RemoveAll(state => state == AdvantageState.Advantage);
         }
 
         if (target.MultiattackDefenseSourceId == actor.Id)

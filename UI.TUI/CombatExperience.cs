@@ -702,6 +702,8 @@ internal static class CombatUiText
         "second-wind" => "Regain Hit Points equal to 1d10 + your Fighter level as a Bonus Action.",
         "cunning-dash" => "Take the Dash action as a Bonus Action, gaining extra movement equal to your Speed this turn.",
         "cunning-disengage" => "Take the Disengage action as a Bonus Action. Your movement does not provoke Opportunity Attacks this turn.",
+        "cunning-hide" => "Take the Hide action as a Bonus Action using Cunning Action.",
+        "steady-aim" => "As a Bonus Action gain Advantage on your next attack roll this turn; your Speed becomes 0 until the end of the turn.",
         "offhand-attack" => "Light-property extra attack: attack once with a different equipped Light weapon in your off hand (ability modifier added to damage only with Two-Weapon Fighting).",
         _ => "Class or feature Bonus Action.",
     };
@@ -714,6 +716,8 @@ internal static class CombatUiText
         "second-wind" => "Second Wind",
         "cunning-dash" => "Cunning Action: Dash",
         "cunning-disengage" => "Cunning Action: Disengage",
+        "cunning-hide" => "Cunning Action: Hide",
+        "steady-aim" => "Steady Aim",
         "offhand-attack" => "Off-hand Light Attack",
         _ => actionId,
     };

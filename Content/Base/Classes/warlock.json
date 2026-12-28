@@ -76,7 +76,8 @@
             "kind": "passive",
             "trigger": "Whenever you gain a Warlock level, you can replace one of your invocations with another one for which you",
             "effects": [
-              "invocation"
+              "invocation",
+              "passive:eldritch-invocations-1"
             ],
             "choiceSpec": {
               "kind": "invocations",
@@ -95,7 +96,8 @@
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Warlock level, you can replace one of your cantrips from this feature with another Warlock cantrip of your c",
             "effects": [
-              "spells"
+              "spells",
+              "passive:pact-magic-1"
             ]
           }
         }
@@ -115,7 +117,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:magical-cunning-2"
+            ]
           }
         }
       ],
@@ -134,7 +139,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Warlock subclass of your choice. The Fiend Patron subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Warlock levels. For the rest of your career, you gain each of your subclass’s features that are of your Warlock level or lower."
+            "notes": "You gain a Warlock subclass of your choice. The Fiend Patron subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Warlock levels. For the rest of your career, you gain each of your subclass’s features that are of your Warlock level or lower.",
+            "effects": [
+              "passive:warlock-subclass-3"
+            ]
           }
         }
       ],
@@ -152,7 +160,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Warlock levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -170,7 +181,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ],
@@ -188,7 +202,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -207,7 +224,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:contact-patron-9"
+            ]
           }
         }
       ],
@@ -225,7 +245,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-10"
+            ]
           }
         }
       ],
@@ -258,7 +281,8 @@
             },
             "effects": [
               "always-prepared:choice",
-              "free-cast:choice:long-rest"
+              "free-cast:choice:long-rest",
+              "passive:mystic-arcanum-level-6-spell-11"
             ],
             "restSwappable": true
           }
@@ -278,7 +302,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -309,7 +336,8 @@
             },
             "effects": [
               "always-prepared:choice",
-              "free-cast:choice:long-rest"
+              "free-cast:choice:long-rest",
+              "passive:mystic-arcanum-level-7-spell-13"
             ],
             "recharge": "long-rest",
             "restSwappable": true
@@ -330,7 +358,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ],
@@ -361,7 +392,8 @@
             },
             "effects": [
               "always-prepared:choice",
-              "free-cast:choice:long-rest"
+              "free-cast:choice:long-rest",
+              "passive:mystic-arcanum-level-8-spell-15"
             ],
             "recharge": "long-rest",
             "restSwappable": true
@@ -382,7 +414,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -413,7 +448,8 @@
             },
             "effects": [
               "always-prepared:choice",
-              "free-cast:choice:long-rest"
+              "free-cast:choice:long-rest",
+              "passive:mystic-arcanum-level-9-spell-17"
             ],
             "recharge": "long-rest",
             "restSwappable": true
@@ -440,7 +476,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -459,7 +498,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "When you use your Magical Cunning feature, you regain all your expended Pact Magic spell slots"
+            "trigger": "When you use your Magical Cunning feature, you regain all your expended Pact Magic spell slots",
+            "effects": [
+              "passive:eldritch-master-20"
+            ]
           }
         }
       ],
@@ -634,7 +676,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level"
+                "trigger": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level",
+                "effects": [
+                  "passive:dark-ones-blessing"
+                ]
               }
             },
             {
@@ -644,7 +689,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "when you reach a Warlock level specified in the Fiend Spells table, you thereafter always have the listed spells prepared"
+                "trigger": "when you reach a Warlock level specified in the Fiend Spells table, you thereafter always have the listed spells prepared",
+                "effects": [
+                  "passive:fiend-spells"
+                ]
               }
             }
           ]
@@ -662,7 +710,10 @@
                 "kind": "resource",
                 "trigger": "When you make an ability check or a saving throw, you can use this feature to add 1d10 to your roll",
                 "resource": "uses=your Charisma modifier (minimum of once)",
-                "recharge": "long-rest"
+                "recharge": "long-rest",
+                "effects": [
+                  "passive:dark-ones-own-luck"
+                ]
               }
             }
           ]
@@ -682,7 +733,8 @@
                 "recharge": "short-or-long-rest",
                 "effects": [
                   "resistance:choice",
-                  "rest-swap:fiendish-resilience"
+                  "rest-swap:fiendish-resilience",
+                  "passive:fiendish-resilience"
                 ],
                 "choiceSpec": {
                   "kind": "damageType",
@@ -722,7 +774,8 @@
                 "trigger": "when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes",
                 "recharge": "long-rest",
                 "effects": [
-                  "condition:incapacitated"
+                  "condition:incapacitated",
+                  "passive:hurl-through-hell"
                 ]
               }
             }

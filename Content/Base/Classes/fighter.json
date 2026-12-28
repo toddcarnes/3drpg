@@ -112,7 +112,8 @@
             "kind": "passive",
             "trigger": "Whenever you gain a Fighter level, you can replace the feat you chose with a different Fighting Style feat",
             "effects": [
-              "fighting-style"
+              "fighting-style",
+              "passive:fighting-style-1"
             ],
             "choiceSpec": {
               "kind": "feat",
@@ -135,7 +136,8 @@
             "recharge": "short-or-long-rest",
             "effects": [
               "healing",
-              "healing:second-wind"
+              "healing:second-wind",
+              "passive:second-wind-1"
             ]
           }
         },
@@ -149,7 +151,8 @@
             "trigger": "Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices",
             "recharge": "long-rest",
             "effects": [
-              "weapon-mastery"
+              "weapon-mastery",
+              "passive:weapon-mastery-1"
             ],
             "choiceSpec": {
               "kind": "weaponMastery",
@@ -174,7 +177,8 @@
             "uses": 2,
             "recharge": "long-rest",
             "effects": [
-              "extra-action"
+              "extra-action",
+              "passive:action-surge-one-use-2"
             ]
           }
         },
@@ -185,7 +189,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success"
+            "trigger": "When you fail an ability check, you can expend a use of your Second Wind to push yourself toward success",
+            "effects": [
+              "passive:tactical-mind-2"
+            ]
           }
         }
       ]
@@ -201,7 +208,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Fighter subclass of your choice. The Champion subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Fighter levels. For the rest of your career, you gain each of your subclass’s features that are of your Fighter level or lower."
+            "notes": "You gain a Fighter subclass of your choice. The Champion subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Fighter levels. For the rest of your career, you gain each of your subclass’s features that are of your Fighter level or lower.",
+            "effects": [
+              "passive:fighter-subclass-3"
+            ]
           }
         }
       ]
@@ -216,7 +226,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ]
@@ -234,7 +247,8 @@
             "kind": "active",
             "trigger": "whenever you take the Attack action on your turn",
             "effects": [
-              "extra-attack:1"
+              "extra-attack:1",
+              "passive:extra-attack-5"
             ]
           }
         },
@@ -246,7 +260,10 @@
           "mechanics": {
             "kind": "active",
             "activation": "bonus-action",
-            "trigger": "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Att"
+            "trigger": "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Att",
+            "effects": [
+              "passive:tactical-shift-5"
+            ]
           }
         }
       ]
@@ -261,7 +278,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-6"
+            ]
           }
         }
       ]
@@ -276,7 +296,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-7"
+            ]
           }
         }
       ]
@@ -291,7 +314,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ]
@@ -309,7 +335,10 @@
             "kind": "resource",
             "trigger": "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level",
             "uses": 2,
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:indomitable-one-use-9"
+            ]
           }
         },
         {
@@ -319,7 +348,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "When you attack with a weapon whose mastery property you can use, you can replace that property with the Push, Sap, or Slow prop"
+            "trigger": "When you attack with a weapon whose mastery property you can use, you can replace that property with the Push, Sap, or Slow prop",
+            "effects": [
+              "passive:tactical-master-9"
+            ]
           }
         }
       ]
@@ -334,7 +366,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-10"
+            ]
           }
         }
       ]
@@ -352,7 +387,8 @@
             "kind": "active",
             "trigger": "whenever you take the Attack action on your turn",
             "effects": [
-              "extra-attack:2"
+              "extra-attack:2",
+              "passive:two-extra-attacks-11"
             ]
           }
         }
@@ -368,7 +404,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ]
@@ -383,7 +422,10 @@
           "description": "Indomitable (two uses)",
           "type": "Resource",
           "mechanics": {
-            "kind": "resource"
+            "kind": "resource",
+            "effects": [
+              "passive:indomitable-two-uses-13"
+            ]
           }
         },
         {
@@ -393,7 +435,10 @@
           "type": "Active",
           "mechanics": {
             "kind": "active",
-            "trigger": "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature befo"
+            "trigger": "If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature befo",
+            "effects": [
+              "passive:studied-attacks-13"
+            ]
           }
         }
       ]
@@ -408,7 +453,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-14"
+            ]
           }
         }
       ]
@@ -423,7 +471,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-15"
+            ]
           }
         }
       ]
@@ -438,7 +489,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ]
@@ -455,7 +509,8 @@
           "mechanics": {
             "kind": "resource",
             "effects": [
-              "extra-action"
+              "extra-action",
+              "passive:action-surge-two-uses-17"
             ]
           }
         },
@@ -465,7 +520,10 @@
           "description": "Indomitable (three uses)",
           "type": "Resource",
           "mechanics": {
-            "kind": "resource"
+            "kind": "resource",
+            "effects": [
+              "passive:indomitable-three-uses-17"
+            ]
           }
         }
       ]
@@ -480,7 +538,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-18"
+            ]
           }
         }
       ]
@@ -501,7 +562,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ]
@@ -519,7 +583,8 @@
             "kind": "active",
             "trigger": "whenever you take the Attack action on your turn",
             "effects": [
-              "extra-attack"
+              "extra-attack",
+              "passive:three-extra-attacks-20"
             ]
           }
         }
@@ -543,7 +608,10 @@
               "description": "Your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:improved-critical"
+                ]
               }
             },
             {
@@ -554,7 +622,8 @@
               "mechanics": {
                 "kind": "passive",
                 "effects": [
-                  "advantage:initiative"
+                  "advantage:initiative",
+                  "passive:remarkable-athlete"
                 ]
               }
             }
@@ -572,7 +641,8 @@
               "mechanics": {
                 "kind": "passive",
                 "effects": [
-                  "fighting-style"
+                  "fighting-style",
+                  "passive:additional-fighting-style"
                 ],
                 "choiceSpec": {
                   "kind": "feat",
@@ -595,7 +665,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "whenever you start your turn without it"
+                "trigger": "whenever you start your turn without it",
+                "effects": [
+                  "passive:heroic-warrior"
+                ]
               }
             }
           ]
@@ -610,7 +683,10 @@
               "description": "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18–20 on the d20.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:superior-critical"
+                ]
               }
             }
           ]
@@ -628,7 +704,8 @@
                 "kind": "passive",
                 "trigger": "when you roll 18–20 on a Death Saving Throw, you gain the benefit of rolling a 20 on it",
                 "effects": [
-                  "healing"
+                  "healing",
+                  "passive:survivor"
                 ]
               }
             }

@@ -64,7 +64,8 @@
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Sorcerer level, you can replace one of your cantrips from this feature with another Sorcerer cantrip of your",
             "effects": [
-              "spells"
+              "spells",
+              "passive:spellcasting-1"
             ]
           }
         },
@@ -78,7 +79,10 @@
             "activation": "bonus-action",
             "trigger": "when you finish a Long Rest",
             "uses": 2,
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:innate-sorcery-1"
+            ]
           }
         }
       ],
@@ -107,7 +111,10 @@
             "kind": "active",
             "activation": "bonus-action",
             "trigger": "when you finish a Long Rest",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:font-of-magic-2"
+            ]
           }
         },
         {
@@ -123,7 +130,10 @@
               "count": 2,
               "optionSetId": "metamagic",
               "prompt": "Metamagic: Choose 2 Metamagic options."
-            }
+            },
+            "effects": [
+              "passive:metamagic-2"
+            ]
           }
         }
       ],
@@ -150,7 +160,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Sorcerer subclass of your choice. The Draconic Sorcery subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Sorcerer levels. For the rest of your career, you gain each of your subclass’s features that are of your Sorcerer level or lower."
+            "notes": "You gain a Sorcerer subclass of your choice. The Draconic Sorcery subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Sorcerer levels. For the rest of your career, you gain each of your subclass’s features that are of your Sorcerer level or lower.",
+            "effects": [
+              "passive:sorcerer-subclass-3"
+            ]
           }
         }
       ],
@@ -176,7 +189,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Sorcerer levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -204,7 +220,10 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "When you finish a Short Rest, you can regain expended Sorcery Points, but no more than a number equal to half your Sorcerer leve",
-            "recharge": "short-or-long-rest"
+            "recharge": "short-or-long-rest",
+            "effects": [
+              "passive:sorcerous-restoration-5"
+            ]
           }
         }
       ],
@@ -230,7 +249,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ],
@@ -258,7 +280,10 @@
           "mechanics": {
             "kind": "active",
             "activation": "bonus-action",
-            "trigger": "If you have no uses of Innate Sorcery left, you can use it if you spend 2 Sorcery Points when you take the Bonus Action to act"
+            "trigger": "If you have no uses of Innate Sorcery left, you can use it if you spend 2 Sorcery Points when you take the Bonus Action to act",
+            "effects": [
+              "passive:sorcery-incarnate-7"
+            ]
           }
         }
       ],
@@ -284,7 +309,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -316,7 +344,10 @@
               "count": 2,
               "optionSetId": "metamagic",
               "prompt": "Metamagic: Choose 2 additional Metamagic options."
-            }
+            },
+            "effects": [
+              "passive:metamagic-10"
+            ]
           }
         }
       ],
@@ -342,7 +373,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -368,7 +402,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ],
@@ -394,7 +431,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -426,7 +466,10 @@
               "count": 2,
               "optionSetId": "metamagic",
               "prompt": "Metamagic: Choose 2 additional Metamagic options."
-            }
+            },
+            "effects": [
+              "passive:metamagic-17"
+            ]
           }
         }
       ],
@@ -452,7 +495,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-18"
+            ]
           }
         }
       ],
@@ -484,7 +530,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -510,7 +559,10 @@
           "description": "While your Innate Sorcery feature is active, you can use one Metamagic option on each of your turns without spending Sorcery Points on it.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:arcane-apotheosis-20"
+            ]
           }
         }
       ],
@@ -837,7 +889,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "whenever you — another level"
+                "trigger": "whenever you — another level",
+                "effects": [
+                  "passive:draconic-resilience"
+                ]
               }
             },
             {
@@ -847,7 +902,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you reach a Sorcerer level specified in the Draconic Spells table, you thereafter always have the listed spells prepared"
+                "trigger": "When you reach a Sorcerer level specified in the Draconic Spells table, you thereafter always have the listed spells prepared",
+                "effects": [
+                  "passive:draconic-spells"
+                ]
               }
             }
           ]
@@ -866,7 +924,8 @@
                 "trigger": "when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell",
                 "effects": [
                   "resistance:choice",
-                  "spell-damage-bonus:damage-type:choice:charisma-mod"
+                  "spell-damage-bonus:damage-type:choice:charisma-mod",
+                  "passive:elemental-affinity"
                 ],
                 "choiceSpec": {
                   "kind": "damageType",
@@ -896,7 +955,10 @@
               "mechanics": {
                 "kind": "active",
                 "activation": "bonus-action",
-                "recharge": "long-rest"
+                "recharge": "long-rest",
+                "effects": [
+                  "passive:dragon-wings"
+                ]
               }
             }
           ]
@@ -913,7 +975,10 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "when you finish a Long Rest",
-                "recharge": "long-rest"
+                "recharge": "long-rest",
+                "effects": [
+                  "passive:dragon-companion"
+                ]
               }
             }
           ]

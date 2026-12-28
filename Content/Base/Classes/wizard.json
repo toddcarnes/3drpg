@@ -70,7 +70,8 @@
             "trigger": "Whenever you finish a Long Rest, you can replace one of your cantrips from this feature with another Wizard cantrip of your choi",
             "recharge": "long-rest",
             "effects": [
-              "spells"
+              "spells",
+              "passive:spellcasting-1"
             ]
           }
         },
@@ -80,7 +81,10 @@
           "description": "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn’t have the spell prepared, but you must read from the book to cast a spell in this way.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ritual-adept-1"
+            ]
           }
         },
         {
@@ -91,9 +95,10 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "When you finish a Short Rest, you can choose expended spell slots to recover",
-            "recharge": "short-or-long-rest",
+            "recharge": "long-rest",
             "effects": [
-              "resource-recovery"
+              "resource-recovery",
+              "passive:arcane-recovery-1"
             ]
           }
         }
@@ -135,7 +140,10 @@
               ],
               "skillReferencesRestricted": true,
               "prompt": "Scholar: Choose 1 proficient skill from the list to gain Expertise."
-            }
+            },
+            "effects": [
+              "passive:scholar-2"
+            ]
           }
         }
       ],
@@ -162,7 +170,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Wizard subclass of your choice. The Evoker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Wizard levels. For the rest"
+            "notes": "You gain a Wizard subclass of your choice. The Evoker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Wizard levels. For the rest",
+            "effects": [
+              "passive:wizard-subclass-3"
+            ]
           }
         }
       ],
@@ -188,7 +199,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Wizard levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -218,7 +232,8 @@
             "trigger": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared f",
             "recharge": "short-rest",
             "effects": [
-              "spells"
+              "spells",
+              "passive:memorize-spell-5"
             ]
           }
         }
@@ -245,7 +260,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ],
@@ -271,7 +289,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -297,7 +318,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-10"
+            ]
           }
         }
       ],
@@ -323,7 +347,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -349,7 +376,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ],
@@ -375,7 +405,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -430,7 +463,8 @@
               "always-prepared:level-1",
               "always-prepared:level-2",
               "at-will:level-1",
-              "at-will:level-2"
+              "at-will:level-2",
+              "passive:spell-mastery-18"
             ],
             "restSwappable": true
           }
@@ -464,7 +498,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -503,7 +540,8 @@
             },
             "effects": [
               "always-prepared:choice",
-              "free-cast:choice:short-or-long-rest"
+              "free-cast:choice:short-or-long-rest",
+              "passive:signature-spells-20"
             ]
           }
         }
@@ -856,7 +894,8 @@
                 },
                 "effects": [
                   "spellbook-add:choice",
-                  "spellbook-add-per-slot-level:evocation"
+                  "spellbook-add-per-slot-level:evocation",
+                  "passive:evocation-savant"
                 ]
               }
             },
@@ -867,7 +906,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the can"
+                "trigger": "When you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the can",
+                "effects": [
+                  "passive:potent-cantrip"
+                ]
               }
             }
           ]
@@ -883,7 +925,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus"
+                "trigger": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus",
+                "effects": [
+                  "passive:sculpt-spells"
+                ]
               }
             }
           ]
@@ -899,7 +944,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that sp"
+                "trigger": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that sp",
+                "effects": [
+                  "passive:empowered-evocation"
+                ]
               }
             }
           ]
@@ -916,7 +964,10 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "When you cast a Wizard spell with a spell slot of levels 1–5 that deals damage, you can deal maximum damage with that spell on t",
-                "recharge": "long-rest"
+                "recharge": "long-rest",
+                "effects": [
+                  "passive:overchannel"
+                ]
               }
             }
           ]

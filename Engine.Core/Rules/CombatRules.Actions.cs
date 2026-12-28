@@ -1328,8 +1328,7 @@ public static partial class CombatRules
     {
         if (actor.Character is not null)
         {
-            var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
-            var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+            var checkContext = ClassFeatureRules.CreateCheckContext(actor.Character, content);
             var checkModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, content, skillId);
             var check = SkillRules.RollSkillCheck(checkContext, skillId, dc, checkModifiers, rng);
             rng = check.NextRngState;
@@ -1380,8 +1379,7 @@ public static partial class CombatRules
             ? allowances with { Actions = allowances.Actions - 1 }
             : allowances with { Reactions = allowances.Reactions - 1 };
         state = WithAllowances(state, actor.Id, allowances);
-        var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
-        var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+        var checkContext = ClassFeatureRules.CreateCheckContext(actor.Character, context.Content);
         var studyModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId);
         var check = SkillRules.RollSkillCheck(checkContext, skillId, 15, studyModifiers, rng);
         rng = check.NextRngState;
@@ -1586,8 +1584,7 @@ public static partial class CombatRules
                 return Fail(state, rng, "No Action remaining.");
             }
 
-            var derived = SkillRules.DeriveProficiencies(actor.Character!.ProficiencyGrants);
-            var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+            var checkContext = ClassFeatureRules.CreateCheckContext(actor.Character!, context.Content);
             var dc = sceneDoor.UnlockDC ?? 12;
             var check = SkillRules.RollSkillCheck(checkContext, SkillIds.SleightOfHand, dc, null, rng);
             rng = check.NextRngState;
@@ -1640,11 +1637,11 @@ public static partial class CombatRules
             return Fail(state, rng, "Move next to the trap first.");
         }
 
-        var derived = SkillRules.DeriveProficiencies(actor.Character!.ProficiencyGrants);
-        var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+        var character = actor.Character!;
+        var checkContext = ClassFeatureRules.CreateCheckContext(character, context.Content);
         var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, context.Content);
         if (toolId is not null &&
-            !InventoryRules.GetCarriedToolProficiencyIds(actor.Character.Inventory, context.Content.Items).Contains(toolId))
+            !InventoryRules.GetCarriedToolProficiencyIds(character.Inventory, context.Content.Items).Contains(toolId))
         {
             var requiredTool = context.Content.Items.Values.FirstOrDefault(item =>
                 string.Equals(item.Mechanics?.ToolProficiencyId, toolId, StringComparison.OrdinalIgnoreCase));
@@ -1657,7 +1654,7 @@ public static partial class CombatRules
             return Fail(state, rng, "No Action remaining.");
         }
 
-        var disarmModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId, ability ?? Ability.Dexterity);
+        var disarmModifiers = CharacterEffectRules.GetCheckModifiers(character, context.Content, skillId, ability ?? Ability.Dexterity);
         CheckResult check;
         if (skillId is not null)
         {
@@ -2851,8 +2848,8 @@ public static partial class CombatRules
                             continue;
                         }
 
-                        var dc = SpellRules.GetSpellSaveDC(actor.Character!, content);
-                        var save = RollSavingThrow(damageTarget, saveAbility, dc, content, rng, heightenedTargetId == targetId);
+                        var dc = SpellRules.GetSpellSaveDC(actor.Character!, content) + (ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "innate-sorcery-1") ? 1 : 0);
+                        var save = RollSavingThrow(damageTarget, saveAbility, dc, content, rng, heightenedTargetId == targetId, state);
                         rng = save.Rng;
                         events.Add(new CombatEvent("saving_throw", targetId, null, save.Total, save.Success ? "success" : "failure"));
                         if (save.Success && !resolution.HalfOnSuccess)
@@ -2861,6 +2858,7 @@ public static partial class CombatRules
                         }
 
                         var amount = save.Success ? rolledDamage / 2 : rolledDamage;
+                        amount = ApplyEvasionDamage(damageTarget, saveAbility, save.Success, amount, content);
                         state = ApplyDamageToState(state, targetId, amount, damageType, content, out var taken, events);
                         events.Add(new CombatEvent("damage", actor.Id, targetId, taken, damageType.ToString()));
                         damageTakenByTarget[targetId] = damageTakenByTarget.GetValueOrDefault(targetId) + taken;
@@ -2918,8 +2916,8 @@ public static partial class CombatRules
 
                     if (resolution?.Kind == SpellResolutionKind.SavingThrow && resolution.SaveAbility is { } condSaveAbility)
                     {
-                        var dc = SpellRules.GetSpellSaveDC(actor.Character!, content);
-                        var save = RollSavingThrow(conditionTarget, condSaveAbility, dc, content, rng, heightenedTargetId == targetId);
+                        var dc = SpellRules.GetSpellSaveDC(actor.Character!, content) + (ClassFeatureRules.HasFeatureEffect(actor.ActiveEffects, "innate-sorcery-1") ? 1 : 0);
+                        var save = RollSavingThrow(conditionTarget, condSaveAbility, dc, content, rng, heightenedTargetId == targetId, state);
                         rng = save.Rng;
                         events.Add(new CombatEvent("saving_throw", targetId, null, save.Total, save.Success ? "success" : "failure"));
                         if (save.Success)

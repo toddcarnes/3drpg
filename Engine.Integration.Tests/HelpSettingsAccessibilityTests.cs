@@ -306,6 +306,8 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Contains(";/A/S/D", local);
         Assert.Contains("Door: E", local);
         Assert.Contains("Cast: Z", local);
+        Assert.Contains("Class Feature: F5", local);
+        Assert.Contains("Pickpocket: F6", local);
         Assert.Contains("Hotbar: digits 0-9", local);
         Assert.Contains("Menu navigation (fixed)", local);
         Assert.Contains("modifier+digit bindings such as Ctrl+1 remain allowed", local);
@@ -313,6 +315,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         var combat = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Combat, bindings));
         Assert.Contains("Attack: Space or Enter", combat);
         Assert.Contains("End Turn: E", combat);
+        Assert.Contains("Class Feature: F5", combat);
         Assert.Contains("Hotbar: digits 0-9", combat);
 
         var overland = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Overland, bindings));
@@ -322,6 +325,18 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
 
         var observer = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Observer, bindings));
         Assert.Contains("F (fixed)", observer);
+    }
+
+    [Fact]
+    public void KeyBindingSet_DefaultsExposeClassFeatureAndPickpocketWithoutConflicts()
+    {
+        var bindings = new KeyBindingSet();
+        Assert.Equal("F5", bindings.FormatKey(KeyActions.ClassFeature));
+        Assert.Equal("F6", bindings.FormatKey(KeyActions.Pickpocket));
+        Assert.Equal(KeyActions.ClassFeature, bindings.MatchAction(Key('\0', ConsoleKey.F5), KeyContext.LocalScene));
+        Assert.Equal(KeyActions.ClassFeature, bindings.MatchAction(Key('\0', ConsoleKey.F5), KeyContext.Combat));
+        Assert.Equal(KeyActions.Pickpocket, bindings.MatchAction(Key('\0', ConsoleKey.F6), KeyContext.LocalScene));
+        Assert.Null(bindings.MatchAction(Key('\0', ConsoleKey.F6), KeyContext.Combat));
     }
 
     [Fact]

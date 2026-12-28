@@ -5605,6 +5605,32 @@ internal sealed class TuiApplication
 
                     await this.PromptAndUseItemAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
+                case KeyActions.ClassFeature:
+                    if (inCombat && !this.IsMyCombatTurn(snapshot, out var featureTurnActor))
+                    {
+                        log.Add($"It is currently {featureTurnActor}'s turn.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    await this.PromptAndUseClassFeatureAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case KeyActions.Pickpocket:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot pickpocket during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    await this.PromptAndPickpocketAsync(gameId, snapshot, next => snapshot = next, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
                 case KeyActions.ClimbUp:
                 case KeyActions.ClimbDown:
                     if (!inCombat &&
@@ -6996,6 +7022,23 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Panel(featureTable) { Header = new PanelHeader("FEATURES"), Expand = true });
         }
 
+        var classFeatures = detail.ClassFeatures ?? Array.Empty<GameClassFeatureMessage>();
+        if (classFeatures.Length > 0)
+        {
+            var classFeatureTable = new Table().AddColumn("Feature").AddColumn("Action").AddColumn("Uses").AddColumn("Description");
+            foreach (var feature in classFeatures.Where(item => !string.Equals(item.Activation, "on-hit", StringComparison.OrdinalIgnoreCase)))
+            {
+                var uses = feature.MaxUses is { } max ? $"{feature.RemainingUses ?? max}/{max}" : "-";
+                classFeatureTable.AddRow(
+                    Markup.Escape(feature.Name),
+                    Markup.Escape(feature.Activation),
+                    uses,
+                    Markup.Escape(feature.Description));
+            }
+
+            AnsiConsole.Write(new Panel(classFeatureTable) { Header = new PanelHeader("CLASS FEATURES"), Expand = true });
+        }
+
         if (detail.OptionActions.Length > 0)
         {
             var optionTable = new Table().AddColumn("Option").AddColumn("Action").AddColumn("Uses").AddColumn("Description");
@@ -7065,24 +7108,37 @@ internal sealed class TuiApplication
                 !string.IsNullOrWhiteSpace(action.Trigger) &&
                 action.Trigger!.Contains("hit-with-pact-weapon", StringComparison.OrdinalIgnoreCase) &&
                 (action.RemainingUses is null || action.RemainingUses > 0))
-            .ToArray();
-        if (onHitOptions.Length == 0)
+            .Select(action => (Id: action.Id, Name: action.Name, Description: action.Description, Cost: action.Resource ?? "no resource"))
+            .ToList();
+        foreach (var feature in detail.ClassFeatures)
+        {
+            var isOnHit = string.Equals(feature.Activation, "on-hit", StringComparison.OrdinalIgnoreCase) ||
+                feature.Id is "brutal-strike-9" or "quivering-palm";
+            if (!isOnHit || feature.RemainingUses is 0)
+            {
+                continue;
+            }
+
+            onHitOptions.Add((feature.Id, feature.Name, feature.Description, feature.ResourceKey ?? "no resource"));
+        }
+
+        if (onHitOptions.Count == 0)
         {
             return (null, null);
         }
 
         ClearScreen();
         var labels = new List<string> { "Standard Attack" };
-        var descriptions = new List<string> { "Attack without triggered pact options." };
+        var descriptions = new List<string> { "Attack without triggered on-hit options." };
         foreach (var option in onHitOptions)
         {
-            var cost = option.Resource == "pact-slot"
+            var cost = option.Cost == "pact-slot"
                 ? "1 Pact slot"
-                : option.Resource == "hit-die"
+                : option.Cost == "hit-die"
                     ? "1 Hit Die"
-                    : option.Resource ?? "no resource";
+                    : option.Cost;
             labels.Add(option.Name);
-            descriptions.Add($"{cost} | once per turn | {option.Description}");
+            descriptions.Add($"{cost} | {option.Description}");
         }
 
         var index = ChooseIndex("Attack Options", labels.ToArray(), descriptions.ToArray(), allowEscape: true);
@@ -7112,6 +7168,345 @@ internal sealed class TuiApplication
         }
 
         return (new[] { selected.Id }, damageType);
+    }
+
+    private async Task PromptAndUseClassFeatureAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Guid? combatTargetId,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            return;
+        }
+
+        var features = detail.ClassFeatures
+            .Where(feature => !string.Equals(feature.Activation, "on-hit", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (features.Length == 0)
+        {
+            log.Add("No activatable class features available.");
+            return;
+        }
+
+        ClearScreen();
+        var labels = features.Select(feature => feature.Name).ToArray();
+        var descriptions = features.Select(feature =>
+        {
+            var uses = feature.MaxUses is { } max ? $"{feature.RemainingUses ?? max}/{max} uses" : "unlimited";
+            return $"{feature.Activation} | {uses} | {feature.Description}";
+        }).ToArray();
+        var disabled = new Dictionary<int, string>();
+        for (var i = 0; i < features.Length; i++)
+        {
+            if (features[i].RemainingUses is 0)
+            {
+                disabled[i] = "No uses remaining.";
+            }
+        }
+
+        var featureIndex = ChooseTableOptionIndex("Class Features", labels, descriptions, descriptions, allowEscape: true, disabledReasons: disabled);
+        if (featureIndex < 0)
+        {
+            return;
+        }
+
+        var selectedFeature = features[featureIndex];
+        string? optionId = null;
+        if (selectedFeature.OptionIds.Length > 0)
+        {
+            var optionLabels = selectedFeature.OptionIds.ToArray();
+            var optionDescriptions = selectedFeature.OptionIds
+                .Select(option => $"Use {selectedFeature.Name}: {option}")
+                .ToArray();
+            var optionIndex = ChooseTableOptionIndex($"{selectedFeature.Name} Option", optionLabels, optionDescriptions, optionDescriptions, allowEscape: true);
+            if (optionIndex < 0)
+            {
+                return;
+            }
+
+            optionId = selectedFeature.OptionIds[optionIndex];
+        }
+
+        if (selectedFeature.Id == "fast-hands" && string.Equals(optionId, "pickpocket", StringComparison.OrdinalIgnoreCase))
+        {
+            await this.PromptAndPickpocketAsync(gameId, snapshot, onSnapshot, log);
+            return;
+        }
+
+        string? objectId = null;
+        if (selectedFeature.Id == "fast-hands" && optionId is "pick-lock" or "disarm-trap" && !snapshot.InCombat)
+        {
+            if (optionId == "pick-lock")
+            {
+                var doors = snapshot.Doors.Where(door => door.Locked && !door.Unlocked).ToArray();
+                if (doors.Length == 0)
+                {
+                    log.Add("No locked doors nearby.");
+                    return;
+                }
+
+                var doorLabels = doors.Select(door => $"Door {door.DoorId} at ({door.X},{door.Y},{door.Z})").ToArray();
+                var doorIndex = ChooseTableOptionIndex("Pick Lock", doorLabels, doorLabels, doorLabels, allowEscape: true);
+                if (doorIndex < 0)
+                {
+                    return;
+                }
+
+                objectId = doors[doorIndex].DoorId;
+            }
+            else
+            {
+                var traps = snapshot.Traps.Where(trap => trap.Detected && !trap.Disarmed).ToArray();
+                if (traps.Length == 0)
+                {
+                    log.Add("No detected unarmed traps nearby.");
+                    return;
+                }
+
+                var trapLabels = traps.Select(trap => $"{trap.Name} at ({trap.X},{trap.Y},{trap.Z})").ToArray();
+                var trapIndex = ChooseTableOptionIndex("Disarm Trap", trapLabels, trapLabels, trapLabels, allowEscape: true);
+                if (trapIndex < 0)
+                {
+                    return;
+                }
+
+                objectId = traps[trapIndex].TrapId;
+            }
+        }
+
+        int[]? slotLevels = null;
+        if (selectedFeature.Id == "font-of-magic-2" || selectedFeature.Id == "wild-resurgence-5")
+        {
+            var slotLevel = AskInt("Spell slot level (1-5)", 1, 1, 5);
+            slotLevels = new[] { slotLevel };
+            if (selectedFeature.Id == "wild-resurgence-5" && optionId is null)
+            {
+                optionId = "slot-to-wild-shape";
+            }
+        }
+
+        int? amount = null;
+        if (selectedFeature.Id == "lay-on-hands-1")
+        {
+            var max = Math.Max(1, selectedFeature.RemainingUses ?? 1);
+            amount = AskInt("Hit Points to restore", Math.Min(5, max), 1, max);
+        }
+
+        Guid? targetId = null;
+        var needsTarget = selectedFeature.RequiresTarget ||
+            selectedFeature.Id is "lay-on-hands-1" or "bardic-inspiration-1" or "lands-aid" or "wholeness-of-body" or "intimidating-presence" or "favored-enemy-1" or "abjure-foes-9";
+        if (needsTarget)
+        {
+            if (snapshot.InCombat && snapshot.Combat is not null)
+            {
+                var candidates = snapshot.Combat.Combatants.Where(c => !c.IsDead && c.Hp > 0).ToArray();
+                if (candidates.Length == 0)
+                {
+                    log.Add("No valid target available.");
+                    return;
+                }
+
+                var targetLabels = candidates.Select(c => $"{c.Name} ({c.Team}, {c.Hp}/{c.MaxHp} HP)").ToArray();
+                var targetDescriptions = candidates.Select(c => $"HP {c.Hp}/{c.MaxHp}, AC {c.ArmorClass}, position ({c.X},{c.Y},{c.Z})").ToArray();
+                var targetIndex = ChooseTableOptionIndex($"{selectedFeature.Name} Target", targetLabels, targetDescriptions, targetDescriptions, allowEscape: true);
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                targetId = candidates[targetIndex].Id;
+            }
+            else
+            {
+                var candidates = snapshot.ActiveParty;
+                if (candidates.Length == 0)
+                {
+                    log.Add("No party target available.");
+                    return;
+                }
+
+                var targetLabels = candidates.Select(c => $"{c.Name} ({c.ClassId} {c.Level}, {c.CurrentHp}/{c.MaxHp} HP)").ToArray();
+                var targetDescriptions = candidates.Select(c => $"HP {c.CurrentHp}/{c.MaxHp}").ToArray();
+                var targetIndex = ChooseTableOptionIndex($"{selectedFeature.Name} Target", targetLabels, targetDescriptions, targetDescriptions, allowEscape: true);
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                targetId = candidates[targetIndex].CharacterId;
+            }
+        }
+
+        string? spellId = null;
+        if (selectedFeature.Id == "divine-intervention-10")
+        {
+            spellId = AskText("Spell id to invoke (blank cancels)", "cure-wounds").Trim();
+            if (string.IsNullOrWhiteSpace(spellId))
+            {
+                return;
+            }
+        }
+        else if (selectedFeature.Id == "memorize-spell-5")
+        {
+            var oldSpell = AskText("Prepared spell id to replace (blank cancels)", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(oldSpell))
+            {
+                return;
+            }
+
+            var newSpell = AskText("Spellbook spell id to prepare (blank cancels)", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(newSpell))
+            {
+                return;
+            }
+
+            optionId = oldSpell;
+            spellId = newSpell;
+        }
+
+        var response = await this.client.SendAsync(new UseClassFeatureRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            FeatureId = selectedFeature.Id,
+            TargetId = targetId ?? (selectedFeature.RequiresTarget ? combatTargetId : null),
+            OptionId = optionId,
+            SpellId = spellId,
+            Amount = amount,
+            SlotLevels = slotLevels,
+            ObjectId = objectId,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
+    private async Task PromptAndPickpocketAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var optionsResponse = await this.client.SendAsync(new GetPickpocketOptionsRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (optionsResponse is not PickpocketOptionsResponse options)
+        {
+            log.Add(FormatGameError(optionsResponse));
+            return;
+        }
+
+        if (options.Targets.Length == 0)
+        {
+            log.Add("No nearby NPCs or merchants with anything to steal.");
+            return;
+        }
+
+        ClearScreen();
+        var targetLabels = options.Targets.Select(target => $"{target.Name} ({target.Kind})").ToArray();
+        var targetDescriptions = options.Targets.Select(target =>
+        {
+            var items = target.Items.Length == 0
+                ? "no items"
+                : string.Join(", ", target.Items.Select(item => $"{item.Name} x{item.Quantity}"));
+            return $"DC {target.Dc} | {target.Copper} cp | {items}";
+        }).ToArray();
+        var targetIndex = ChooseTableOptionIndex("Pickpocket Target", targetLabels, targetDescriptions, targetDescriptions, allowEscape: true);
+        if (targetIndex < 0)
+        {
+            return;
+        }
+
+        var target = options.Targets[targetIndex];
+        var choiceLabels = new List<string>();
+        var choiceDescriptions = new List<string>();
+        var choiceIds = new List<string>();
+        foreach (var item in target.Items)
+        {
+            choiceLabels.Add($"Steal {item.Name} (x{item.Quantity})");
+            choiceDescriptions.Add($"Sleight of Hand DC {target.Dc}");
+            choiceIds.Add("item:" + item.ItemId);
+        }
+
+        if (target.Copper > 0)
+        {
+            choiceLabels.Add($"Steal coins ({target.Copper} cp available)");
+            choiceDescriptions.Add($"Choose an amount up to {target.Copper} cp.");
+            choiceIds.Add("currency");
+        }
+
+        var choiceIndex = ChooseTableOptionIndex("What to Steal", choiceLabels, choiceDescriptions, choiceDescriptions, allowEscape: true);
+        if (choiceIndex < 0)
+        {
+            return;
+        }
+
+        string? itemId = null;
+        var quantity = 0;
+        var currencyCopper = 0;
+        var chosenId = choiceIds[choiceIndex];
+        if (chosenId.StartsWith("item:", StringComparison.Ordinal))
+        {
+            itemId = chosenId["item:".Length..];
+            var available = target.Items.FirstOrDefault(item => string.Equals(item.ItemId, itemId, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 1;
+            quantity = available > 1
+                ? AskInt($"Quantity (1-{available})", 1, 1, available)
+                : 1;
+        }
+        else
+        {
+            currencyCopper = AskInt($"Copper to steal (1-{target.Copper})", Math.Min(10, target.Copper), 1, Math.Max(1, target.Copper));
+        }
+
+        var response = await this.client.SendAsync(new ExplorationPickpocketRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            TargetId = target.TargetId,
+            ItemId = itemId,
+            Quantity = quantity,
+            CurrencyCopper = currencyCopper,
+        });
+        if (response is PickpocketActionResponse result)
+        {
+            if (result.Snapshot is not null)
+            {
+                onSnapshot(result.Snapshot);
+            }
+
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
     }
 
     private async Task SendUseCharacterOptionAsync(
@@ -14571,7 +14966,7 @@ internal sealed class TuiApplication
             actionLines.Add($"Move: arrows/WASD or NumPad 8/2/4/6 + diagonals 7/9/1/3 (NumLock on, {this.KeyLabel(KeyActions.MoveUpLeft)} etc.)");
             actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
             actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Hide/Help/Shove/Grapple/Ready/Search/Study/Utilize)");
-            actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
+            actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Class Feature: {this.KeyLabel(KeyActions.ClassFeature)}");
             actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
@@ -14588,6 +14983,7 @@ internal sealed class TuiApplication
             actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}  |  Hide: {this.KeyLabel(KeyActions.Hide)}");
             actionLines.Add($"Talk/Merchants: {this.KeyLabel(KeyActions.Talk)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
+            actionLines.Add($"Class Feature: {this.KeyLabel(KeyActions.ClassFeature)}  |  Pickpocket: {this.KeyLabel(KeyActions.Pickpocket)}");
             actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
             actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}");
             actionLines.Add(string.Empty);

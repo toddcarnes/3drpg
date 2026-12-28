@@ -170,8 +170,7 @@ public static class StealthRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
-        var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
-        var checkContext = new CheckContext(character.AbilityScores, character.Level, derived);
+        var checkContext = ClassFeatureRules.CreateCheckContext(character, content);
         var modifiers = CharacterEffectRules.GetCheckModifiers(character, content, SkillIds.Stealth, Ability.Dexterity).ToList();
         if (HasArmorStealthDisadvantage(character, content))
         {

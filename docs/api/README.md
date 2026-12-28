@@ -21,9 +21,9 @@ Generated C# API reference for the 3DRPG engine libraries, built from XML docume
 - [`Engine.Core.Abstractions`](Engine.Core.Abstractions.md) - 3 types
 - [`Engine.Core.Content`](Engine.Core.Content.md) - 298 types
 - [`Engine.Core.Domain`](Engine.Core.Domain.md) - 140 types
-- [`Engine.Core.Rules`](Engine.Core.Rules.md) - 156 types
+- [`Engine.Core.Rules`](Engine.Core.Rules.md) - 165 types
 - [`Engine.Core.Save`](Engine.Core.Save.md) - 80 types
-- [`Engine.Protocol`](Engine.Protocol.md) - 288 types
+- [`Engine.Protocol`](Engine.Protocol.md) - 296 types
 - [`Engine.Server`](Engine.Server.md) - 43 types
 
 ## Regenerating

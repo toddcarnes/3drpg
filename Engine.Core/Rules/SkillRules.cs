@@ -282,11 +282,15 @@ public enum CheckKind
 /// <param name="Level">Total character level (1-20).</param>
 /// <param name="Proficiencies">Derived proficiencies/expertise.</param>
 /// <param name="CustomSkills">Optional ModTool custom skill definitions.</param>
+/// <param name="ReliableTalent">Whether proficient checks treat d20 rolls of 9 or lower as 10.</param>
+/// <param name="IndomitableMightStrength">Optional Strength score floor for Strength checks and saves (Indomitable Might).</param>
 public sealed record CheckContext(
     AbilityScores AbilityScores,
     int Level,
     DerivedProficiencies Proficiencies,
-    IReadOnlyDictionary<string, SkillDefinition>? CustomSkills = null);
+    IReadOnlyDictionary<string, SkillDefinition>? CustomSkills = null,
+    bool ReliableTalent = false,
+    int? IndomitableMightStrength = null);
 
 /// <summary>
 /// Structured result of a d20 ability, skill, tool, or saving throw check.
@@ -557,7 +561,7 @@ public static class SkillRules
         var expertise = proficient && Contains(context.Proficiencies.ExpertiseSkills, definition.Id);
         var proficiencyBonus = proficient ? ProficiencyBonus.ForLevel(context.Level) * (expertise ? 2 : 1) : 0;
         var bonus = context.AbilityScores.Modifier(ability) + proficiencyBonus + summary.TotalBonus;
-        return Roll(context, CheckKind.Skill, ability, definition.Id, null, bonus, summary, dc, rng);
+        return Roll(context, CheckKind.Skill, ability, definition.Id, null, bonus, summary, dc, rng, proficient);
     }
 
     /// <summary>Resolves a tool check.</summary>
@@ -583,7 +587,7 @@ public static class SkillRules
         var expertise = proficient && Contains(context.Proficiencies.ExpertiseTools, toolId);
         var proficiencyBonus = proficient ? ProficiencyBonus.ForLevel(context.Level) * (expertise ? 2 : 1) : 0;
         var bonus = context.AbilityScores.Modifier(ability) + proficiencyBonus + summary.TotalBonus;
-        return Roll(context, CheckKind.Tool, ability, null, toolId, bonus, summary, dc, rng);
+        return Roll(context, CheckKind.Tool, ability, null, toolId, bonus, summary, dc, rng, proficient);
     }
 
     /// <summary>Gets a passive score for an ability/skill/tool check.</summary>
@@ -679,11 +683,22 @@ public static class SkillRules
         int bonus,
         ModifierSummary summary,
         int dc,
-        RngState rng)
+        RngState rng,
+        bool proficientForReliableTalent = false)
     {
         var (roll, next) = rng.RollD20(summary.Advantage);
         var natural = roll.Rolls[0];
+        if (context.ReliableTalent && proficientForReliableTalent && natural < 10)
+        {
+            natural = 10;
+        }
+
         var total = natural + bonus;
+        if (context.IndomitableMightStrength is { } strengthFloor && ability == Ability.Strength && kind is not CheckKind.Tool)
+        {
+            total = Math.Max(total, strengthFloor);
+        }
+
         return new CheckResult(kind, ability, skillId, toolId, natural, total, dc, total >= dc, summary.Advantage, bonus, summary, next);
     }
 

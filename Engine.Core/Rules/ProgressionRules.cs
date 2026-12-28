@@ -665,6 +665,16 @@ public static partial class ProgressionRules
             return null;
         }
 
+        if (ClassFeatureRules.TryGetResourceMaximum(character, feature.Id, out var classFeatureMaximum))
+        {
+            return classFeatureMaximum;
+        }
+
+        if (ClassFeatureRules.IsUpgradeResourceFeature(feature.Id))
+        {
+            return null;
+        }
+
         if (mechanics.Uses is { } staticUses)
         {
             return Math.Max(0, staticUses);
@@ -758,7 +768,8 @@ public static partial class ProgressionRules
             var recharge = state.Recharge;
             var matches = restKind switch
             {
-                ProgressionRestKind.ShortRest => recharge.Contains("short", StringComparison.OrdinalIgnoreCase),
+                ProgressionRestKind.ShortRest => recharge.Contains("short", StringComparison.OrdinalIgnoreCase) ||
+                    ClassFeatureRules.RestoresOnShortRest(character, state.FeatureId),
                 ProgressionRestKind.LongRest => recharge.Contains("long", StringComparison.OrdinalIgnoreCase),
                 _ => false,
             };

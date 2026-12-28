@@ -44,6 +44,10 @@ These tokens are recognized and listed in `DeferredEffects`; they are not execut
 
 No content token was removed; sheet text remains visible with explicit dispositions here so players and authors know which effects are modeled.
 
+## Addendum (2026-12-27, #210)
+
+The class-active deferrals above are now implemented by the all-class feature runtime in [ADR 0055](0055-class-feature-runtime-and-pickpocketing.md). Barbarian `rage`, Bard `bardic-inspiration`, Cleric/Paladin `channel-divinity`, Druid `wild-shape`, Druid/Wizard `resource-recovery`, and Fighter `extra-action` are no longer recorded in `DeferredEffects`; every class/subclass feature carries a validated `passive:<feature-id>` marker and/or a runtime action/on-hit handler. Feat and species/lineage deferrals listed above remain explicitly deferred (with `deferred`/audited tokens still validated), except class feature tokens that were previously deferred. Pickpocketing is implemented as a first-class exploration subsystem with server/TUI/protocol support.
+
 ## Alternatives Considered
 
 - **Fail all currently deferred tokens in ContentPipeline:** rejected; it would block the shipped SRD baseline before the deferred abilities are modeled.

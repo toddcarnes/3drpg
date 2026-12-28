@@ -61,6 +61,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`ExplorationDoorActionRequest`](#explorationdooractionrequest) - public sealed class
 - [`ExplorationHideRequest`](#explorationhiderequest) - public sealed class
 - [`ExplorationMoveRequest`](#explorationmoverequest) - public sealed class
+- [`ExplorationPickpocketRequest`](#explorationpickpocketrequest) - public sealed class
 - [`ExplorationRecoverStableRequest`](#explorationrecoverstablerequest) - public sealed class
 - [`ExplorationRestRequest`](#explorationrestrequest) - public sealed class
 - [`ExplorationSearchRequest`](#explorationsearchrequest) - public sealed class
@@ -84,6 +85,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`GameChatHistoryResponse`](#gamechathistoryresponse) - public sealed class
 - [`GameChatMessageEvent`](#gamechatmessageevent) - public sealed class
 - [`GameChatRequest`](#gamechatrequest) - public sealed class
+- [`GameClassFeatureMessage`](#gameclassfeaturemessage) - public sealed class
 - [`GameCombatSnapshotMessage`](#gamecombatsnapshotmessage) - public sealed class
 - [`GameCombatantSnapshotMessage`](#gamecombatantsnapshotmessage) - public sealed class
 - [`GameDoorSnapshotMessage`](#gamedoorsnapshotmessage) - public sealed class
@@ -122,6 +124,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`GetLobbyStateRequest`](#getlobbystaterequest) - public sealed class
 - [`GetMerchantInventoryRequest`](#getmerchantinventoryrequest) - public sealed class
 - [`GetOverlandMapRequest`](#getoverlandmaprequest) - public sealed class
+- [`GetPickpocketOptionsRequest`](#getpickpocketoptionsrequest) - public sealed class
 - [`GetQuestJournalRequest`](#getquestjournalrequest) - public sealed class
 - [`GetRunDiagnosticsRequest`](#getrundiagnosticsrequest) - public sealed class
 - [`GetVaultCharacterRequest`](#getvaultcharacterrequest) - public sealed class
@@ -210,6 +213,10 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`PendingFriendRequestMessage`](#pendingfriendrequestmessage) - public sealed class
 - [`PendingFriendRequestsResponse`](#pendingfriendrequestsresponse) - public sealed class
 - [`PendingTravelMessage`](#pendingtravelmessage) - public sealed class
+- [`PickpocketActionResponse`](#pickpocketactionresponse) - public sealed class
+- [`PickpocketItemMessage`](#pickpocketitemmessage) - public sealed class
+- [`PickpocketOptionsResponse`](#pickpocketoptionsresponse) - public sealed class
+- [`PickpocketTargetMessage`](#pickpockettargetmessage) - public sealed class
 - [`PickupLootRequest`](#pickuplootrequest) - public sealed class
 - [`PingRequest`](#pingrequest) - public sealed class
 - [`PingResponse`](#pingresponse) - public sealed class
@@ -279,6 +286,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`UpdateDisplayNameResponse`](#updatedisplaynameresponse) - public sealed class
 - [`UpdateLobbySettingsRequest`](#updatelobbysettingsrequest) - public sealed class
 - [`UseCharacterOptionRequest`](#usecharacteroptionrequest) - public sealed class
+- [`UseClassFeatureRequest`](#useclassfeaturerequest) - public sealed class
 - [`UseItemRequest`](#useitemrequest) - public sealed class
 - [`UseToolRequest`](#usetoolrequest) - public sealed class
 - [`ValidateLoadOrderRequest`](#validateloadorderrequest) - public sealed class
@@ -2278,6 +2286,43 @@ Gets or sets game id.
 
 Gets or sets requesting player id.
 
+## `ExplorationPickpocketRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request attempting to pickpocket a nearby target.
+
+### Constructors
+
+#### `public ExplorationPickpocketRequest()`
+
+### Properties
+
+#### `public int CurrencyCopper { get; set; }`
+
+Gets or sets copper amount to steal.
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public string? ItemId { get; set; }`
+
+Gets or sets optional item id to steal.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public int Quantity { get; set; }`
+
+Gets or sets item quantity to steal.
+
+#### `public string TargetId { get; set; }`
+
+Gets or sets target NPC or merchant id.
+
 ## `ExplorationRecoverStableRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -2945,6 +2990,10 @@ Gets or sets castable spells (cantrips and prepared spells) with metadata.
 
 Gets or sets character id.
 
+#### `public GameClassFeatureMessage[] ClassFeatures { get; set; }`
+
+Gets or sets activatable class/subclass feature actions with usage metadata.
+
 #### `public string ClassId { get; set; }`
 
 Gets or sets class id.
@@ -3350,6 +3399,63 @@ Gets or sets whisper recipient display name when Channel is Whisper.
 #### `public string Text { get; set; }`
 
 Gets or sets message text.
+
+## `GameClassFeatureMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Player-facing summary of an activatable class or subclass feature.
+
+### Constructors
+
+#### `public GameClassFeatureMessage()`
+
+### Properties
+
+#### `public string Activation { get; set; }`
+
+Gets or sets activation token (action, bonus-action, reaction, free, on-hit).
+
+#### `public bool CombatOnly { get; set; }`
+
+Gets or sets whether activation is only valid in combat.
+
+#### `public string Description { get; set; }`
+
+Gets or sets feature description.
+
+#### `public string Id { get; set; }`
+
+Gets or sets feature id.
+
+#### `public int? MaxUses { get; set; }`
+
+Gets or sets maximum uses when tracked.
+
+#### `public string Name { get; set; }`
+
+Gets or sets display name.
+
+#### `public string[] OptionIds { get; set; }`
+
+Gets or sets selectable option/mode ids.
+
+#### `public string? Recharge { get; set; }`
+
+Gets or sets recharge token when applicable.
+
+#### `public int? RemainingUses { get; set; }`
+
+Gets or sets remaining uses when tracked.
+
+#### `public bool RequiresTarget { get; set; }`
+
+Gets or sets whether activation expects a target.
+
+#### `public string? ResourceKey { get; set; }`
+
+Gets or sets tracked resource key when applicable.
 
 ## `GameCombatSnapshotMessage`
 
@@ -5256,6 +5362,27 @@ Request the current fog-of-war-filtered overland map snapshot.
 ### Constructors
 
 #### `public GetOverlandMapRequest()`
+
+### Properties
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+## `GetPickpocketOptionsRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request nearby pickpocket targets and their stealable contents.
+
+### Constructors
+
+#### `public GetPickpocketOptionsRequest()`
 
 ### Properties
 
@@ -8391,6 +8518,154 @@ Gets or sets destination tile Y when traveling to coordinates.
 
 Gets or sets travel pace used for the interrupted trip.
 
+## `PickpocketActionResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Result of a pickpocket attempt.
+
+### Constructors
+
+#### `public PickpocketActionResponse()`
+
+### Properties
+
+#### `public int? CheckTotal { get; set; }`
+
+Gets or sets Sleight of Hand check total.
+
+#### `public int? Dc { get; set; }`
+
+Gets or sets check DC.
+
+#### `public bool Detected { get; set; }`
+
+Gets or sets whether the target noticed the attempt.
+
+#### `public string Message { get; set; }`
+
+Gets or sets player-facing result message.
+
+#### `public GameSnapshotResponse? Snapshot { get; set; }`
+
+Gets or sets updated game snapshot.
+
+#### `public bool Success { get; set; }`
+
+Gets or sets whether the check succeeded.
+
+#### `public string TargetId { get; set; }`
+
+Gets or sets target id.
+
+#### `public int TransferredCurrencyCopper { get; set; }`
+
+Gets or sets transferred copper pieces.
+
+#### `public string? TransferredItemId { get; set; }`
+
+Gets or sets transferred item id, if any.
+
+#### `public int TransferredQuantity { get; set; }`
+
+Gets or sets transferred item quantity.
+
+## `PickpocketItemMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+One stealable item projected for pickpocket selection.
+
+### Constructors
+
+#### `public PickpocketItemMessage()`
+
+### Properties
+
+#### `public string ItemId { get; set; }`
+
+Gets or sets item content id.
+
+#### `public string Name { get; set; }`
+
+Gets or sets display name.
+
+#### `public int Quantity { get; set; }`
+
+Gets or sets available quantity.
+
+## `PickpocketOptionsResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Response listing nearby pickpocket targets.
+
+### Constructors
+
+#### `public PickpocketOptionsResponse()`
+
+### Properties
+
+#### `public PickpocketTargetMessage[] Targets { get; set; }`
+
+Gets or sets nearby targets.
+
+## `PickpocketTargetMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Nearby pickpocket target projection.
+
+### Constructors
+
+#### `public PickpocketTargetMessage()`
+
+### Properties
+
+#### `public int Copper { get; set; }`
+
+Gets or sets stealable currency in copper pieces.
+
+#### `public int Dc { get; set; }`
+
+Gets or sets Sleight of Hand DC.
+
+#### `public PickpocketItemMessage[] Items { get; set; }`
+
+Gets or sets stealable items.
+
+#### `public string? JurisdictionId { get; set; }`
+
+Gets or sets optional jurisdiction id.
+
+#### `public string Kind { get; set; }`
+
+Gets or sets target kind ("npc" or "merchant").
+
+#### `public string Name { get; set; }`
+
+Gets or sets display name.
+
+#### `public string TargetId { get; set; }`
+
+Gets or sets stable target id.
+
+#### `public int X { get; set; }`
+
+Gets or sets grid x coordinate.
+
+#### `public int Y { get; set; }`
+
+Gets or sets grid y coordinate.
+
+#### `public int Z { get; set; }`
+
+Gets or sets vertical layer Z.
+
 ## `PickupLootRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -8987,7 +9262,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 7`
+#### `public const int Revision = 8`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 
@@ -10872,6 +11147,75 @@ Gets or sets optional target combatant/character id.
 #### `public Guid[]? TargetIds { get; set; }`
 
 Gets or sets optional target ids for multi-target option activations.
+
+## `UseClassFeatureRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request activating a class or subclass feature in combat or exploration.
+
+### Constructors
+
+#### `public UseClassFeatureRequest()`
+
+### Properties
+
+#### `public string? Ability { get; set; }`
+
+Gets or sets optional ability id.
+
+#### `public int? Amount { get; set; }`
+
+Gets or sets optional numeric amount.
+
+#### `public string? DamageType { get; set; }`
+
+Gets or sets optional damage type id.
+
+#### `public string FeatureId { get; set; }`
+
+Gets or sets feature id.
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public string? ItemId { get; set; }`
+
+Gets or sets optional item id or entry id.
+
+#### `public string? ObjectId { get; set; }`
+
+Gets or sets optional scene object id (door/trap).
+
+#### `public string? OptionId { get; set; }`
+
+Gets or sets optional feature mode/option id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public string? SkillId { get; set; }`
+
+Gets or sets optional skill id.
+
+#### `public int[]? SlotLevels { get; set; }`
+
+Gets or sets optional spell slot levels for feature recovery/conversion.
+
+#### `public string? SpellId { get; set; }`
+
+Gets or sets optional spell id (Divine Intervention, Favored Enemy, Memorize Spell).
+
+#### `public Guid? TargetId { get; set; }`
+
+Gets or sets optional single target character/combatant id.
+
+#### `public Guid[]? TargetIds { get; set; }`
+
+Gets or sets optional multiple target ids.
 
 ## `UseItemRequest`
 

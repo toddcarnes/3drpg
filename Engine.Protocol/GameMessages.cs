@@ -1875,6 +1875,59 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets rest-swap groups available on a Long Rest.</summary>
     [Key(70)]
     public GameRestSwapGroupMessage[] LongRestSwapGroups { get; set; } = Array.Empty<GameRestSwapGroupMessage>();
+
+    /// <summary>Gets or sets activatable class/subclass feature actions with usage metadata.</summary>
+    [Key(71)]
+    public GameClassFeatureMessage[] ClassFeatures { get; set; } = Array.Empty<GameClassFeatureMessage>();
+}
+
+/// <summary>Player-facing summary of an activatable class or subclass feature.</summary>
+[MessagePackObject]
+public sealed class GameClassFeatureMessage
+{
+    /// <summary>Gets or sets feature id.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets feature description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets activation token (action, bonus-action, reaction, free, on-hit).</summary>
+    [Key(3)]
+    public string Activation { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets recharge token when applicable.</summary>
+    [Key(4)]
+    public string? Recharge { get; set; }
+
+    /// <summary>Gets or sets tracked resource key when applicable.</summary>
+    [Key(5)]
+    public string? ResourceKey { get; set; }
+
+    /// <summary>Gets or sets remaining uses when tracked.</summary>
+    [Key(6)]
+    public int? RemainingUses { get; set; }
+
+    /// <summary>Gets or sets maximum uses when tracked.</summary>
+    [Key(7)]
+    public int? MaxUses { get; set; }
+
+    /// <summary>Gets or sets selectable option/mode ids.</summary>
+    [Key(8)]
+    public string[] OptionIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets whether activation expects a target.</summary>
+    [Key(9)]
+    public bool RequiresTarget { get; set; }
+
+    /// <summary>Gets or sets whether activation is only valid in combat.</summary>
+    [Key(10)]
+    public bool CombatOnly { get; set; }
 }
 
 /// <summary>Player-facing summary of an active/triggered chosen option.</summary>
@@ -2190,6 +2243,225 @@ public sealed class UseCharacterOptionRequest
     /// <summary>Gets or sets optional damage type choice.</summary>
     [Key(6)]
     public string? DamageType { get; set; }
+}
+
+/// <summary>Request activating a class or subclass feature in combat or exploration.</summary>
+[MessagePackObject]
+public sealed class UseClassFeatureRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets feature id.</summary>
+    [Key(2)]
+    public string FeatureId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional single target character/combatant id.</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional multiple target ids.</summary>
+    [Key(4)]
+    public Guid[]? TargetIds { get; set; }
+
+    /// <summary>Gets or sets optional feature mode/option id.</summary>
+    [Key(5)]
+    public string? OptionId { get; set; }
+
+    /// <summary>Gets or sets optional spell id (Divine Intervention, Favored Enemy, Memorize Spell).</summary>
+    [Key(6)]
+    public string? SpellId { get; set; }
+
+    /// <summary>Gets or sets optional item id or entry id.</summary>
+    [Key(7)]
+    public string? ItemId { get; set; }
+
+    /// <summary>Gets or sets optional damage type id.</summary>
+    [Key(8)]
+    public string? DamageType { get; set; }
+
+    /// <summary>Gets or sets optional ability id.</summary>
+    [Key(9)]
+    public string? Ability { get; set; }
+
+    /// <summary>Gets or sets optional numeric amount.</summary>
+    [Key(10)]
+    public int? Amount { get; set; }
+
+    /// <summary>Gets or sets optional spell slot levels for feature recovery/conversion.</summary>
+    [Key(11)]
+    public int[]? SlotLevels { get; set; }
+
+    /// <summary>Gets or sets optional skill id.</summary>
+    [Key(12)]
+    public string? SkillId { get; set; }
+
+    /// <summary>Gets or sets optional scene object id (door/trap).</summary>
+    [Key(13)]
+    public string? ObjectId { get; set; }
+}
+
+/// <summary>Request nearby pickpocket targets and their stealable contents.</summary>
+[MessagePackObject]
+public sealed class GetPickpocketOptionsRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>One stealable item projected for pickpocket selection.</summary>
+[MessagePackObject]
+public sealed class PickpocketItemMessage
+{
+    /// <summary>Gets or sets item content id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets available quantity.</summary>
+    [Key(2)]
+    public int Quantity { get; set; }
+}
+
+/// <summary>Nearby pickpocket target projection.</summary>
+[MessagePackObject]
+public sealed class PickpocketTargetMessage
+{
+    /// <summary>Gets or sets stable target id.</summary>
+    [Key(0)]
+    public string TargetId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets target kind ("npc" or "merchant").</summary>
+    [Key(2)]
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(3)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(4)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets vertical layer Z.</summary>
+    [Key(5)]
+    public int Z { get; set; }
+
+    /// <summary>Gets or sets Sleight of Hand DC.</summary>
+    [Key(6)]
+    public int Dc { get; set; }
+
+    /// <summary>Gets or sets stealable currency in copper pieces.</summary>
+    [Key(7)]
+    public int Copper { get; set; }
+
+    /// <summary>Gets or sets stealable items.</summary>
+    [Key(8)]
+    public PickpocketItemMessage[] Items { get; set; } = Array.Empty<PickpocketItemMessage>();
+
+    /// <summary>Gets or sets optional jurisdiction id.</summary>
+    [Key(9)]
+    public string? JurisdictionId { get; set; }
+}
+
+/// <summary>Response listing nearby pickpocket targets.</summary>
+[MessagePackObject]
+public sealed class PickpocketOptionsResponse
+{
+    /// <summary>Gets or sets nearby targets.</summary>
+    [Key(0)]
+    public PickpocketTargetMessage[] Targets { get; set; } = Array.Empty<PickpocketTargetMessage>();
+}
+
+/// <summary>Request attempting to pickpocket a nearby target.</summary>
+[MessagePackObject]
+public sealed class ExplorationPickpocketRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets target NPC or merchant id.</summary>
+    [Key(2)]
+    public string TargetId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional item id to steal.</summary>
+    [Key(3)]
+    public string? ItemId { get; set; }
+
+    /// <summary>Gets or sets item quantity to steal.</summary>
+    [Key(4)]
+    public int Quantity { get; set; } = 1;
+
+    /// <summary>Gets or sets copper amount to steal.</summary>
+    [Key(5)]
+    public int CurrencyCopper { get; set; }
+}
+
+/// <summary>Result of a pickpocket attempt.</summary>
+[MessagePackObject]
+public sealed class PickpocketActionResponse
+{
+    /// <summary>Gets or sets whether the check succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets player-facing result message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the target noticed the attempt.</summary>
+    [Key(2)]
+    public bool Detected { get; set; }
+
+    /// <summary>Gets or sets Sleight of Hand check total.</summary>
+    [Key(3)]
+    public int? CheckTotal { get; set; }
+
+    /// <summary>Gets or sets check DC.</summary>
+    [Key(4)]
+    public int? Dc { get; set; }
+
+    /// <summary>Gets or sets transferred item id, if any.</summary>
+    [Key(5)]
+    public string? TransferredItemId { get; set; }
+
+    /// <summary>Gets or sets transferred item quantity.</summary>
+    [Key(6)]
+    public int TransferredQuantity { get; set; }
+
+    /// <summary>Gets or sets transferred copper pieces.</summary>
+    [Key(7)]
+    public int TransferredCurrencyCopper { get; set; }
+
+    /// <summary>Gets or sets target id.</summary>
+    [Key(8)]
+    public string TargetId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets updated game snapshot.</summary>
+    [Key(9)]
+    public GameSnapshotResponse? Snapshot { get; set; }
 }
 
 /// <summary>Request using a consumable item (such as a Potion of Healing) in combat or exploration.</summary>

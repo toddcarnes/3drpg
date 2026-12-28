@@ -173,16 +173,25 @@ public sealed record CharacterSheet(
         ArgumentNullException.ThrowIfNull(content);
         var basic = FromCharacter(character);
         var effects = CharacterEffectRules.Derive(character, content);
-        if (effects.GrantedWeaponProficiencies.Count > 0 || effects.GrantedArmorProficiencies.Count > 0)
+        if (effects.GrantedWeaponProficiencies.Count > 0 ||
+            effects.GrantedArmorProficiencies.Count > 0 ||
+            effects.SavingThrowProficiencies.Count > 0)
         {
             var weapons = new HashSet<string>(basic.Proficiencies.Weapons, StringComparer.OrdinalIgnoreCase);
             weapons.UnionWith(effects.GrantedWeaponProficiencies);
             var armor = new HashSet<string>(basic.Proficiencies.Armor, StringComparer.OrdinalIgnoreCase);
             armor.UnionWith(effects.GrantedArmorProficiencies);
+            var saves = new HashSet<Ability>(basic.Proficiencies.SavingThrows);
+            saves.UnionWith(effects.SavingThrowProficiencies);
             basic = basic with
             {
-                Proficiencies = basic.Proficiencies with { Weapons = weapons, Armor = armor },
+                MaxHp = basic.MaxHp + effects.MaxHpBonus,
+                Proficiencies = basic.Proficiencies with { Weapons = weapons, Armor = armor, SavingThrows = saves },
             };
+        }
+        else if (effects.MaxHpBonus > 0)
+        {
+            basic = basic with { MaxHp = basic.MaxHp + effects.MaxHpBonus };
         }
 
         content.Classes.TryGetValue(character.ClassId, out var classDefinition);

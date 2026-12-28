@@ -84,8 +84,10 @@
             "kind": "active",
             "activation": "bonus-action",
             "effects": [
-              "bardic-inspiration"
-            ]
+              "bardic-inspiration",
+              "passive:bardic-inspiration-1"
+            ],
+            "recharge": "long-rest"
           }
         },
         {
@@ -98,7 +100,8 @@
             "trigger": "Whenever you gain a Bard level, you can replace one of your cantrips with another cantrip of your choice from the Bard spell lis",
             "recharge": "long-rest",
             "effects": [
-              "spells"
+              "spells",
+              "passive:spellcasting-1"
             ]
           }
         }
@@ -136,7 +139,10 @@
                 "performance",
                 "persuasion"
               ]
-            }
+            },
+            "effects": [
+              "passive:expertise-2"
+            ]
           }
         }
       ],
@@ -163,7 +169,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Bard subclass of your choice. The College of Lore subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Bard levels. For the rest of your career, you gain each of your subclass’s features that are of your Bard level or lower."
+            "notes": "You gain a Bard subclass of your choice. The College of Lore subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Bard levels. For the rest of your career, you gain each of your subclass’s features that are of your Bard level or lower.",
+            "effects": [
+              "passive:bard-subclass-3"
+            ]
           }
         }
       ],
@@ -189,7 +198,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Bard levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -217,7 +229,10 @@
           "mechanics": {
             "kind": "resource",
             "trigger": "when you finish a Short or Long Rest",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:font-of-inspiration-5"
+            ]
           }
         }
       ],
@@ -243,7 +258,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ],
@@ -272,7 +290,8 @@
             "kind": "passive",
             "trigger": "If you or a creature within 30 feet of you fails a saving throw against an effect that applies the Charmed or Frightened condi",
             "effects": [
-              "condition:charmed"
+              "condition:charmed",
+              "passive:countercharm-7"
             ]
           }
         }
@@ -299,7 +318,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -325,7 +347,10 @@
           "description": "Expertise",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:expertise-9"
+            ]
           }
         }
       ],
@@ -354,7 +379,8 @@
             "kind": "passive",
             "trigger": "Whenever you reach a Bard level (including this level) and the Prepared Spells number in the Bard Features table increases, you",
             "effects": [
-              "prepared-spell-lists:bard,cleric,druid,wizard"
+              "prepared-spell-lists:bard,cleric,druid,wizard",
+              "passive:magical-secrets-10"
             ]
           }
         }
@@ -381,7 +407,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -407,7 +436,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ],
@@ -433,7 +465,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -460,7 +495,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "resource",
-            "trigger": "When you roll Initiative, you regain expended uses of Bardic Inspiration until you have two if you have fewer than that"
+            "trigger": "When you roll Initiative, you regain expended uses of Bardic Inspiration until you have two if you have fewer than that",
+            "effects": [
+              "passive:superior-inspiration-18"
+            ]
           }
         }
       ],
@@ -492,7 +530,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -519,7 +560,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "When you cast either spell, you can target a second creature with it if that creature is within 10 feet of the first target"
+            "trigger": "When you cast either spell, you can target a second creature with it if that creature is within 10 feet of the first target",
+            "effects": [
+              "passive:words-of-creation-20"
+            ]
           }
         }
       ],
@@ -851,7 +895,10 @@
                   "count": 3,
                   "grant": "proficiency",
                   "prompt": "Bonus Proficiencies: Choose 3 new skill proficiencies."
-                }
+                },
+                "effects": [
+                  "passive:bonus-proficiencies"
+                ]
               }
             },
             {
@@ -860,7 +907,10 @@
               "description": "You learn to use your wit to supernaturally distract, confuse, and otherwise sap the confidence and competence of others. When a creature that you can see within 60 feet of yourself makes a damage roll or succeeds on an ability check or attack roll, you can take a Reaction to expend one use of your Bardic Inspiration; roll your Bardic Inspiration die, and subtract the number rolled from the creature’s roll, reducing the damage or potentially turning the success into a failure.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:cutting-words"
+                ]
               }
             }
           ]
@@ -878,7 +928,8 @@
                 "kind": "passive",
                 "trigger": "whenever you gain a Bard level, you can replace one of the spells with another spell that meets these requirements",
                 "effects": [
-                  "always-prepared:choice"
+                  "always-prepared:choice",
+                  "passive:magical-discoveries"
                 ],
                 "choiceSpec": {
                   "kind": "spell",
@@ -907,7 +958,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you make an ability check or attack roll and fail, you can expend one use of Bardic Inspiration; roll the Bardic Inspiratio"
+                "trigger": "When you make an ability check or attack roll and fail, you can expend one use of Bardic Inspiration; roll the Bardic Inspiratio",
+                "effects": [
+                  "passive:peerless-skill"
+                ]
               }
             }
           ]

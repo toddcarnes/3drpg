@@ -30,6 +30,10 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`ChoiceValidationError`](#choicevalidationerror) - public sealed record
 - [`ChosenOptionContext`](#chosenoptioncontext) - public sealed record
 - [`CivicsGenerator`](#civicsgenerator) - public static class
+- [`ClassFeatureActionSummary`](#classfeatureactionsummary) - public sealed record
+- [`ClassFeatureActivation`](#classfeatureactivation) - public sealed record
+- [`ClassFeatureRules`](#classfeaturerules) - public static class
+- [`ClassFeatureUseResult`](#classfeatureuseresult) - public sealed record
 - [`CombatRules`](#combatrules) - public static class
 - [`ConcentrationCheckResult`](#concentrationcheckresult) - public sealed record
 - [`ContainerUsage`](#containerusage) - public sealed record
@@ -98,6 +102,10 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`OverlandTravelResult`](#overlandtravelresult) - public sealed record
 - [`OverlandTravelRules`](#overlandtravelrules) - public static class
 - [`PickUpItemResult`](#pickupitemresult) - public sealed record
+- [`PickpocketItem`](#pickpocketitem) - public sealed record
+- [`PickpocketResult`](#pickpocketresult) - public sealed record
+- [`PickpocketRules`](#pickpocketrules) - public static class
+- [`PickpocketTarget`](#pickpockettarget) - public sealed record
 - [`PopulaceGenerator`](#populacegenerator) - public static class
 - [`ProceduralContentValidator`](#proceduralcontentvalidator) - public static class
 - [`ProceduralGenerationResult<T>`](#proceduralgenerationresultt) - public sealed record
@@ -124,6 +132,7 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`ScaledSpellEffect`](#scaledspelleffect) - public sealed record
 - [`SceneContentValidator`](#scenecontentvalidator) - public static class
 - [`SceneProjection`](#sceneprojection) - public static class
+- [`ScrollUseRule`](#scrolluserule) - public sealed record
 - [`SeedDerivation`](#seedderivation) - public static class
 - [`SettlementGenerator`](#settlementgenerator) - public static class
 - [`SkillCatalog`](#skillcatalog) - public static class
@@ -535,6 +544,10 @@ Gets per-class cantrip range bonuses requiring base range of 10+ feet.
 
 Gets temporary HP ability-modifier multipliers granted on damaging cantrip casts keyed by class id.
 
+#### `public bool ClimbSpeedEqualsBaseSpeed { get; init; }`
+
+Gets whether climb speed equals base walking speed (Second-Story Work).
+
 #### `public IReadOnlySet<string> ConditionImmunities { get; init; }`
 
 Gets condition immunities.
@@ -607,6 +620,10 @@ Gets spell ids granted as innate/at-will casts.
 
 Gets whether Light-weapon bonus attacks add ability modifier to damage (Two-Weapon Fighting).
 
+#### `public int MaxHpBonus { get; init; }`
+
+Gets derived maximum HP bonus from class features (Draconic Resilience).
+
 #### `public IReadOnlySet<string> MaximizeTempHpSpells { get; init; }`
 
 Gets spells whose temporary HP rolls are maximized (Fiendish Vigor False Life).
@@ -639,6 +656,10 @@ Gets whether Pact of the Blade grants proficiency with the pact weapon.
 
 Gets whether Pact of the Blade allows the pact weapon as a spellcasting focus.
 
+#### `public IReadOnlySet<string> PassiveFeatures { get; init; }`
+
+Gets passive class/subclass feature ids unlocked by this character.
+
 #### `public IReadOnlySet<string> Resistances { get; init; }`
 
 Gets damage resistances.
@@ -646,6 +667,10 @@ Gets damage resistances.
 #### `public IReadOnlyDictionary<string, int> SaveBonuses { get; init; }`
 
 Gets saving throw bonuses keyed by ability name or condition/category (or "*" for all).
+
+#### `public IReadOnlySet<Ability> SavingThrowProficiencies { get; init; }`
+
+Gets saving throw proficiencies granted by passive class features (for example Slippery Mind).
 
 #### `public int SeeInDarknessFeet { get; init; }`
 
@@ -737,12 +762,22 @@ Gets whether the given advantage/disadvantage category applies.
 
 **Returns:** True for disadvantage.
 
+#### `public bool HasPassiveFeature(string featureId)`
+
+Gets whether a passive class/subclass feature id is active for this character.
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+
+**Returns:** True when unlocked as a passive feature flag.
+
 ## `CharacterEffectRules`
 
 - **Assembly:** `Engine.Core`
 - **Kind:** `public static class`
 
-Pure passive-effect derivation from canonical character state and loaded content (ADR 0013 #88).
+Class and subclass passive feature derivation integrated with `CharacterEffectRules`.
 
 ### Methods
 
@@ -912,7 +947,7 @@ Context needed to resolve ability/skill/tool checks and saving throws.
 
 ### Constructors
 
-#### `public CheckContext(AbilityScores AbilityScores, int Level, DerivedProficiencies Proficiencies, IReadOnlyDictionary<string, SkillDefinition>? CustomSkills)`
+#### `public CheckContext(AbilityScores AbilityScores, int Level, DerivedProficiencies Proficiencies, IReadOnlyDictionary<string, SkillDefinition>? CustomSkills, bool ReliableTalent, int? IndomitableMightStrength)`
 
 Context needed to resolve ability/skill/tool checks and saving throws.
 
@@ -922,6 +957,8 @@ Context needed to resolve ability/skill/tool checks and saving throws.
 - `Level` (`int`): Total character level (1-20).
 - `Proficiencies` (`DerivedProficiencies`): Derived proficiencies/expertise.
 - `CustomSkills` (`IReadOnlyDictionary<string, SkillDefinition>?`): Optional ModTool custom skill definitions.
+- `ReliableTalent` (`bool`): Whether proficient checks treat d20 rolls of 9 or lower as 10.
+- `IndomitableMightStrength` (`int?`): Optional Strength score floor for Strength checks and saves (Indomitable Might).
 
 ### Properties
 
@@ -933,6 +970,10 @@ Character ability scores.
 
 Optional ModTool custom skill definitions.
 
+#### `public int? IndomitableMightStrength { get; init; }`
+
+Optional Strength score floor for Strength checks and saves (Indomitable Might).
+
 #### `public int Level { get; init; }`
 
 Total character level (1-20).
@@ -940,6 +981,10 @@ Total character level (1-20).
 #### `public DerivedProficiencies Proficiencies { get; init; }`
 
 Derived proficiencies/expertise.
+
+#### `public bool ReliableTalent { get; init; }`
+
+Whether proficient checks treat d20 rolls of 9 or lower as 10.
 
 ## `CheckKind`
 
@@ -1552,6 +1597,562 @@ Generates the world-level generated faction roster from a world seed, overland m
 #### `public const string WorldFactionsScope = "world/civics/factions"`
 
 Canonical scope key for world-level generated factions.
+
+## `ClassFeatureActionSummary`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<ClassFeatureActionSummary>`
+
+Player-facing descriptor for an activatable class or subclass feature.
+
+### Constructors
+
+#### `public ClassFeatureActionSummary(string Id, string Name, string Description, string Activation, string? Recharge, string? ResourceKey, int? RemainingUses, int? MaxUses, IReadOnlyList<string> OptionIds, bool RequiresTarget, bool CombatOnly)`
+
+Player-facing descriptor for an activatable class or subclass feature.
+
+**Parameters:**
+
+- `Id` (`string`): Feature id.
+- `Name` (`string`): Display name.
+- `Description` (`string`): Feature description.
+- `Activation` (`string`): Activation token (action, bonus-action, reaction, free).
+- `Recharge` (`string?`): Recharge token.
+- `ResourceKey` (`string?`): Tracked resource key, or null when unlimited.
+- `RemainingUses` (`int?`): Remaining uses when tracked.
+- `MaxUses` (`int?`): Maximum uses when tracked.
+- `OptionIds` (`IReadOnlyList<string>`): Selectable mode/option ids.
+- `RequiresTarget` (`bool`): Whether activation expects a target.
+- `CombatOnly` (`bool`): Whether activation is only valid in combat.
+
+### Properties
+
+#### `public string Activation { get; init; }`
+
+Activation token (action, bonus-action, reaction, free).
+
+#### `public bool CombatOnly { get; init; }`
+
+Whether activation is only valid in combat.
+
+#### `public string Description { get; init; }`
+
+Feature description.
+
+#### `public string Id { get; init; }`
+
+Feature id.
+
+#### `public int? MaxUses { get; init; }`
+
+Maximum uses when tracked.
+
+#### `public string Name { get; init; }`
+
+Display name.
+
+#### `public IReadOnlyList<string> OptionIds { get; init; }`
+
+Selectable mode/option ids.
+
+#### `public string? Recharge { get; init; }`
+
+Recharge token.
+
+#### `public int? RemainingUses { get; init; }`
+
+Remaining uses when tracked.
+
+#### `public bool RequiresTarget { get; init; }`
+
+Whether activation expects a target.
+
+#### `public string? ResourceKey { get; init; }`
+
+Tracked resource key, or null when unlimited.
+
+## `ClassFeatureActivation`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<ClassFeatureActivation>`
+
+Input payload for activating a class or subclass feature.
+
+### Constructors
+
+#### `public ClassFeatureActivation(string FeatureId, Guid? TargetId, IReadOnlyList<Guid>? TargetIds, string? OptionId, string? SpellId, string? ItemId, string? DamageType, Ability? Ability, int? Amount, IReadOnlyList<int>? SlotLevels, string? SkillId, string? ObjectId)`
+
+Input payload for activating a class or subclass feature.
+
+**Parameters:**
+
+- `FeatureId` (`string`): Feature id.
+- `TargetId` (`Guid?`): Optional single target character/combatant id.
+- `TargetIds` (`IReadOnlyList<Guid>?`): Optional multiple target ids.
+- `OptionId` (`string?`): Optional mode/option id.
+- `SpellId` (`string?`): Optional spell id (Divine Intervention, Favored Enemy, etc.).
+- `ItemId` (`string?`): Optional item/entry id (Fast Hands, Use Magic Device, etc.).
+- `DamageType` (`string?`): Optional damage type selection.
+- `Ability` (`Ability?`): Optional ability selection.
+- `Amount` (`int?`): Optional numeric amount/points.
+- `SlotLevels` (`IReadOnlyList<int>?`): Optional spell slot levels for recovery features.
+- `SkillId` (`string?`): Optional skill id.
+- `ObjectId` (`string?`): Optional scene object id (door/trap).
+
+### Properties
+
+#### `public Ability? Ability { get; init; }`
+
+Optional ability selection.
+
+#### `public int? Amount { get; init; }`
+
+Optional numeric amount/points.
+
+#### `public string? DamageType { get; init; }`
+
+Optional damage type selection.
+
+#### `public string FeatureId { get; init; }`
+
+Feature id.
+
+#### `public string? ItemId { get; init; }`
+
+Optional item/entry id (Fast Hands, Use Magic Device, etc.).
+
+#### `public string? ObjectId { get; init; }`
+
+Optional scene object id (door/trap).
+
+#### `public string? OptionId { get; init; }`
+
+Optional mode/option id.
+
+#### `public string? SkillId { get; init; }`
+
+Optional skill id.
+
+#### `public IReadOnlyList<int>? SlotLevels { get; init; }`
+
+Optional spell slot levels for recovery features.
+
+#### `public string? SpellId { get; init; }`
+
+Optional spell id (Divine Intervention, Favored Enemy, etc.).
+
+#### `public Guid? TargetId { get; init; }`
+
+Optional single target character/combatant id.
+
+#### `public IReadOnlyList<Guid>? TargetIds { get; init; }`
+
+Optional multiple target ids.
+
+## `ClassFeatureRules`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Runtime catalog and shared helpers for class and subclass features across all 12 classes.
+
+### Properties
+
+#### `public static IReadOnlyCollection<string> CunningStrikeOptionIds { get; }`
+
+Gets the Cunning Strike option ids.
+
+#### `public static IReadOnlyCollection<string> OnHitRuntimeIds { get; }`
+
+Gets feature ids supported as optional on-hit riders.
+
+#### `public static IReadOnlyCollection<string> RuntimeActionIds { get; }`
+
+Gets all direct-activation feature ids implemented by the runtime.
+
+### Methods
+
+#### `public static CheckContext CreateCheckContext(Character character, GameContent content)`
+
+Builds a CheckContext with derived proficiencies and Reliable Talent enabled when applicable.
+
+**Parameters:**
+
+- `character` (`Character`): Character performing the check.
+- `content` (`GameContent`): Loaded content.
+
+**Returns:** Check context.
+
+#### `public static ActiveEffect CreateFeatureEffect(string featureId, Guid sourceId, int durationRounds, string? variant)`
+
+Creates an active effect representing a class feature's ongoing state.
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+- `sourceId` (`Guid`): Source/source id string (use the character id).
+- `durationRounds` (`int`): Duration in rounds, or 0 for until dispelled/rest.
+- `variant` (`string?`): Optional variant key.
+
+**Returns:** Active effect.
+
+#### `public static string FeatureEffectId(string featureId, string? variant)`
+
+Gets an active effect id for a class feature (used to persist ongoing feature state).
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+- `variant` (`string?`): Optional variant.
+
+**Returns:** Stable active-effect id.
+
+#### `public static int GetBardicInspirationDieSides(Character character)`
+
+Gets the Bardic Inspiration die sides for the character's bard level.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+
+**Returns:** Die sides (d6/d8/d10/d12).
+
+#### `public static int GetClassLevel(Character character, string classId)`
+
+Gets the class level for a character's class, or zero when absent.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `classId` (`string`): Class id.
+
+**Returns:** Class level.
+
+#### `public static IReadOnlyList<ClassFeatureActionSummary> GetFeatureActions(Character character, GameContent content)`
+
+Gets all unlocked class feature actions for a character.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `content` (`GameContent`): Loaded content.
+
+**Returns:** Activatable feature summaries.
+
+#### `public static int GetFeatureSaveDc(Character character, Ability ability)`
+
+Gets a feature save DC using the character's proficiency bonus and ability modifier.
+
+**Parameters:**
+
+- `character` (`Character`): Character.
+- `ability` (`Ability`): Save DC ability.
+
+**Returns:** 8 + proficiency bonus + ability modifier.
+
+#### `public static DiceExpression GetMartialArtsDie(Character character)`
+
+Gets the Monk Martial Arts die expression.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+
+**Returns:** Dice expression such as `1d8`.
+
+#### `public static int GetMartialArtsDieSides(Character character)`
+
+Gets the Monk Martial Arts die size for the character's monk level.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+
+**Returns:** Die sides (d6 at level 1 scaling to d12 at level 17).
+
+#### `public static int GetMaxAttunedItems(Character character, GameContent content)`
+
+Gets the character's maximum attuned magic items (Use Magic Device grants 4).
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `content` (`GameContent`): Loaded content.
+
+**Returns:** Maximum attuned items.
+
+#### `public static int GetRageDamageBonus(Character character)`
+
+Gets the Rage damage bonus for the character's barbarian level.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+
+**Returns:** Flat Rage damage bonus.
+
+#### `public static int? GetRemainingResourceUses(Character character, GameContent content, string resourceKey)`
+
+Gets remaining tracked uses for a resource key.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `content` (`GameContent`): Loaded content.
+- `resourceKey` (`string`): Feature/resource key.
+
+**Returns:** Remaining uses, or null when not tracked.
+
+#### `public static ScrollUseRule GetScrollUseRule(Character character, GameContent content, int spellLevel)`
+
+Gets Use Magic Device rules for reading a Spell Scroll of the given spell level.
+
+**Parameters:**
+
+- `character` (`Character`): Character using the scroll.
+- `content` (`GameContent`): Loaded content.
+- `spellLevel` (`int`): Spell level scribed on the scroll (0-9).
+
+**Returns:** Scroll use rule.
+
+#### `public static IReadOnlyList<string> GetWildShapeFormIds(GameContent content)`
+
+Gets available beast form ids for Wild Shape.
+
+**Parameters:**
+
+- `content` (`GameContent`): Loaded content.
+
+**Returns:** Monster ids suitable for Wild Shape (beasts with low challenge rating), or fallback options.
+
+#### `public static bool HasFeature(Character character, GameContent content, string featureId)`
+
+Determines whether a character has unlocked a feature id.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `content` (`GameContent`): Loaded content.
+- `featureId` (`string`): Feature id.
+
+**Returns:** True when unlocked.
+
+#### `public static bool HasFeatureEffect(IReadOnlyList<ActiveEffect> effects, string featureId, string? variant)`
+
+Determines whether an active effect list contains a feature effect.
+
+**Parameters:**
+
+- `effects` (`IReadOnlyList<ActiveEffect>`): Effects to inspect.
+- `featureId` (`string`): Feature id.
+- `variant` (`string?`): Optional variant key.
+
+**Returns:** True when present.
+
+#### `public static bool HasOnHitRuntime(string featureId)`
+
+Determines whether a feature has an on-hit runtime handler.
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+
+**Returns:** True when handled as an on-hit option.
+
+#### `public static bool HasRuntimeAction(string featureId)`
+
+Determines whether a feature has a direct runtime activation definition.
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+
+**Returns:** True when directly activatable.
+
+#### `public static bool IsUpgradeResourceFeature(string featureId)`
+
+Determines whether a feature id is an upgrade descriptor that shares a lower-level resource pool.
+
+**Parameters:**
+
+- `featureId` (`string`): Feature id.
+
+**Returns:** True when the feature upgrades an existing resource instead of owning a separate pool.
+
+#### `public static bool PreservesMagicItemCharge(Character character, GameContent content, int dieResult)`
+
+Determines whether Use Magic Device preserves an expended charge on a d6 result of 6.
+
+**Parameters:**
+
+- `character` (`Character`): Character using the item.
+- `content` (`GameContent`): Loaded content.
+- `dieResult` (`int`): d6 result.
+
+**Returns:** True when the charge should not be expended.
+
+#### `public static Character RestoreResource(Character character, GameContent content, string resourceKey, int points)`
+
+Restores spent points to a tracked feature resource.
+
+**Parameters:**
+
+- `character` (`Character`): Character to update.
+- `content` (`GameContent`): Loaded content.
+- `resourceKey` (`string`): Resource/feature key.
+- `points` (`int`): Points to restore.
+
+**Returns:** Updated character.
+
+#### `public static bool RestoresOnShortRest(Character character, string featureId)`
+
+Checks whether special short-rest recharge applies to a feature resource.
+
+**Parameters:**
+
+- `character` (`Character`): Character to inspect.
+- `featureId` (`string`): Feature/resource id.
+
+**Returns:** True when a Short Rest restores the resource.
+
+#### `public static ClassFeatureUseResult TryActivateExploration(GameState state, GameContent content, Guid actorId, ClassFeatureActivation activation)`
+
+Activates a class/subclass feature outside combat, updating the game state.
+
+**Parameters:**
+
+- `state` (`GameState`): Current game state.
+- `content` (`GameContent`): Loaded game content.
+- `actorId` (`Guid`): Acting character id.
+- `activation` (`ClassFeatureActivation`): Activation payload.
+
+**Returns:** Updated state and message.
+
+#### `public static bool TryFontOfMagicConvertSlot(Character character, GameContent content, int slotLevel, out Character updated, out string error)`
+
+Converts a spell slot into Sorcery Points using Font of Magic.
+
+**Parameters:**
+
+- `character` (`Character`): Character to update.
+- `content` (`GameContent`): Loaded content.
+- `slotLevel` (`int`): Spell slot level to expend.
+- `updated` (`Character`): Updated character on success.
+- `error` (`string`): Failure reason.
+
+**Returns:** True on success.
+
+#### `public static bool TryFontOfMagicCreateSlot(Character character, GameContent content, int slotLevel, out Character updated, out string error)`
+
+Converts Sorcery Points into a spell slot using Font of Magic.
+
+**Parameters:**
+
+- `character` (`Character`): Character to update.
+- `content` (`GameContent`): Loaded content.
+- `slotLevel` (`int`): Spell slot level (1-5).
+- `updated` (`Character`): Updated character on success.
+- `error` (`string`): Failure reason.
+
+**Returns:** True on success.
+
+#### `public static bool TryGetResourceMaximum(Character character, string featureId, out int maximum)`
+
+Gets canonical runtime resource maximum values for class features.
+
+**Parameters:**
+
+- `character` (`Character`): Character to evaluate.
+- `featureId` (`string`): Feature id.
+- `maximum` (`int`): Maximum uses when handled specially.
+
+**Returns:** True when the feature has an explicit class-feature resource rule.
+
+#### `public static bool TrySpendResource(Character character, GameContent content, string resourceKey, int points, out Character updated, out string error)`
+
+Spends one or more points from a tracked feature resource.
+
+**Parameters:**
+
+- `character` (`Character`): Character to update.
+- `content` (`GameContent`): Loaded content.
+- `resourceKey` (`string`): Resource/feature key.
+- `points` (`int`): Points to spend.
+- `updated` (`Character`): Updated character on success.
+- `error` (`string`): Failure reason on failure.
+
+**Returns:** True when the resource was available and spent.
+
+### Fields
+
+#### `public const string BardicInspirationResource = "bardic-inspiration-1"`
+
+Bardic Inspiration resource key.
+
+#### `public const string ClericChannelDivinityResource = "channel-divinity-2"`
+
+Cleric Channel Divinity resource key.
+
+#### `public const string FocusResource = "monks-focus-2"`
+
+Monk Focus resource key.
+
+#### `public const string PaladinChannelDivinityResource = "channel-divinity-3"`
+
+Paladin Channel Divinity resource key.
+
+#### `public const string RageResource = "rage-1"`
+
+Ability used by Fighter features.
+
+#### `public const string SorceryPointsResource = "sorcery-points"`
+
+Sorcery Points resource key.
+
+#### `public const string WildShapeResource = "wild-shape-2"`
+
+Druid Wild Shape resource key.
+
+## `ClassFeatureUseResult`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<ClassFeatureUseResult>`
+
+Result of activating a class feature in exploration/world state.
+
+### Constructors
+
+#### `public ClassFeatureUseResult(GameState State, bool Success, string Message, string? Error)`
+
+Result of activating a class feature in exploration/world state.
+
+**Parameters:**
+
+- `State` (`GameState`): Updated game state.
+- `Success` (`bool`): Whether activation succeeded.
+- `Message` (`string`): Player-facing result message.
+- `Error` (`string?`): Failure reason when unsuccessful.
+
+### Properties
+
+#### `public string? Error { get; init; }`
+
+Failure reason when unsuccessful.
+
+#### `public string Message { get; init; }`
+
+Player-facing result message.
+
+#### `public GameState State { get; init; }`
+
+Updated game state.
+
+#### `public bool Success { get; init; }`
+
+Whether activation succeeded.
 
 ## `CombatRules`
 
@@ -2693,6 +3294,17 @@ Gets the authored terrain rule for a scene cell.
 - `z` (`int`): Vertical elevation layer index.
 
 **Returns:** Terrain rule (out-of-bounds cells block movement and sight).
+
+#### `public static int GetCharacterClimbSpeed(Character character, GameContent content)`
+
+Gets a character's climb speed in feet, including Second-Story Work/Roving.
+
+**Parameters:**
+
+- `character` (`Character`): Character.
+- `content` (`GameContent`): Loaded content.
+
+**Returns:** Climb speed in feet, or 0 when no climb speed is granted.
 
 #### `public static int GetCharacterSpeed(Character character, GameContent content)`
 
@@ -6411,6 +7023,218 @@ Inventory entry id assigned to the picked-up item.
 
 Updated inventory.
 
+## `PickpocketItem`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<PickpocketItem>`
+
+One item visible in a pickpocket target's pocket/merchant stock.
+
+### Constructors
+
+#### `public PickpocketItem(string ItemId, string Name, int Quantity)`
+
+One item visible in a pickpocket target's pocket/merchant stock.
+
+**Parameters:**
+
+- `ItemId` (`string`): Item content id.
+- `Name` (`string`): Display name.
+- `Quantity` (`int`): Available quantity.
+
+### Properties
+
+#### `public string ItemId { get; init; }`
+
+Item content id.
+
+#### `public string Name { get; init; }`
+
+Display name.
+
+#### `public int Quantity { get; init; }`
+
+Available quantity.
+
+## `PickpocketResult`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<PickpocketResult>`
+
+Result of a pickpocket attempt.
+
+### Constructors
+
+#### `public PickpocketResult(GameState State, bool Success, bool Detected, string Message, string? Error, CheckResult? Check, string? TransferredItemId, int TransferredQuantity, int TransferredCurrencyCopper, IReadOnlyList<PickpocketItem>? RemainingItems, int? RemainingCurrencyCopper)`
+
+Result of a pickpocket attempt.
+
+**Parameters:**
+
+- `State` (`GameState`): Updated game state (RNG and/or character inventory).
+- `Success` (`bool`): Whether the check succeeded.
+- `Detected` (`bool`): Whether the target noticed the attempt.
+- `Message` (`string`): Player-facing result message.
+- `Error` (`string?`): Validation error when the attempt could not be made.
+- `Check` (`CheckResult?`): Dexterity (Sleight of Hand) check result when rolled.
+- `TransferredItemId` (`string?`): Transferred item id, if any.
+- `TransferredQuantity` (`int`): Transferred item quantity.
+- `TransferredCurrencyCopper` (`int`): Transferred copper amount.
+- `RemainingItems` (`IReadOnlyList<PickpocketItem>?`): Target items remaining after a successful item theft.
+- `RemainingCurrencyCopper` (`int?`): Target copper remaining after a successful coin theft.
+
+### Properties
+
+#### `public CheckResult? Check { get; init; }`
+
+Dexterity (Sleight of Hand) check result when rolled.
+
+#### `public bool Detected { get; init; }`
+
+Whether the target noticed the attempt.
+
+#### `public string? Error { get; init; }`
+
+Validation error when the attempt could not be made.
+
+#### `public string Message { get; init; }`
+
+Player-facing result message.
+
+#### `public int? RemainingCurrencyCopper { get; init; }`
+
+Target copper remaining after a successful coin theft.
+
+#### `public IReadOnlyList<PickpocketItem>? RemainingItems { get; init; }`
+
+Target items remaining after a successful item theft.
+
+#### `public GameState State { get; init; }`
+
+Updated game state (RNG and/or character inventory).
+
+#### `public bool Success { get; init; }`
+
+Whether the check succeeded.
+
+#### `public int TransferredCurrencyCopper { get; init; }`
+
+Transferred copper amount.
+
+#### `public string? TransferredItemId { get; init; }`
+
+Transferred item id, if any.
+
+#### `public int TransferredQuantity { get; init; }`
+
+Transferred item quantity.
+
+## `PickpocketRules`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Pure pickpocket subsystem: target validation, Sleight of Hand check, inventory transfer, and failure consequence signals.
+
+### Methods
+
+#### `public static int GetTargetDc(int perceptionBonus)`
+
+Gets target DC from a Perception bonus (passive Perception).
+
+**Parameters:**
+
+- `perceptionBonus` (`int`): Target Perception modifier.
+
+**Returns:** DC (minimum 10).
+
+#### `public static PickpocketResult TryPickpocket(GameState state, GameContent content, Guid actorId, PickpocketTarget target, string? itemId, int quantity, int currencyCopper)`
+
+Attempts to pickpocket an item or currency from a nearby target.
+
+**Parameters:**
+
+- `state` (`GameState`): Current game state.
+- `content` (`GameContent`): Loaded content.
+- `actorId` (`Guid`): Thief character id.
+- `target` (`PickpocketTarget`): Resolved target data.
+- `itemId` (`string?`): Optional item id to steal.
+- `quantity` (`int`): Item quantity to steal.
+- `currencyCopper` (`int`): Optional copper amount to steal.
+
+**Returns:** Pickpocket result.
+
+## `PickpocketTarget`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<PickpocketTarget>`
+
+Resolved nearby pickpocket target and its stealable contents.
+
+### Constructors
+
+#### `public PickpocketTarget(string TargetId, string Name, string Kind, int X, int Y, int Z, int Dc, int Copper, IReadOnlyList<PickpocketItem> Items, string? JurisdictionId)`
+
+Resolved nearby pickpocket target and its stealable contents.
+
+**Parameters:**
+
+- `TargetId` (`string`): Stable NPC or merchant id.
+- `Name` (`string`): Display name.
+- `Kind` (`string`): Target kind ("npc" or "merchant").
+- `X` (`int`): Grid X coordinate.
+- `Y` (`int`): Grid Y coordinate.
+- `Z` (`int`): Vertical layer Z.
+- `Dc` (`int`): Sleight of Hand DC (usually target passive Perception).
+- `Copper` (`int`): Stealable currency in copper pieces.
+- `Items` (`IReadOnlyList<PickpocketItem>`): Stealable items.
+- `JurisdictionId` (`string?`): Optional jurisdiction id for failure consequences.
+
+### Properties
+
+#### `public int Copper { get; init; }`
+
+Stealable currency in copper pieces.
+
+#### `public int Dc { get; init; }`
+
+Sleight of Hand DC (usually target passive Perception).
+
+#### `public IReadOnlyList<PickpocketItem> Items { get; init; }`
+
+Stealable items.
+
+#### `public string? JurisdictionId { get; init; }`
+
+Optional jurisdiction id for failure consequences.
+
+#### `public string Kind { get; init; }`
+
+Target kind ("npc" or "merchant").
+
+#### `public string Name { get; init; }`
+
+Display name.
+
+#### `public string TargetId { get; init; }`
+
+Stable NPC or merchant id.
+
+#### `public int X { get; init; }`
+
+Grid X coordinate.
+
+#### `public int Y { get; init; }`
+
+Grid Y coordinate.
+
+#### `public int Z { get; init; }`
+
+Vertical layer Z.
+
 ## `PopulaceGenerator`
 
 - **Assembly:** `Engine.Core`
@@ -7894,6 +8718,50 @@ Renders a projected 2D slice into a canonical newline-delimited ASCII string.
 - `slice` (`ProjectedSceneSlice`): Projected 2D slice.
 
 **Returns:** Canonical ASCII grid string.
+
+## `ScrollUseRule`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<ScrollUseRule>`
+
+Use Magic Device Spell Scroll rules.
+
+### Constructors
+
+#### `public ScrollUseRule(bool Allowed, bool RequiresArcanaCheck, int Dc, Ability Ability, bool DestroysOnFailure)`
+
+Use Magic Device Spell Scroll rules.
+
+**Parameters:**
+
+- `Allowed` (`bool`): Whether the character can use the scroll.
+- `RequiresArcanaCheck` (`bool`): Whether an Intelligence (Arcana) check is required.
+- `Dc` (`int`): Arcana DC when a check is required.
+- `Ability` (`Ability`): Casting ability used for the spell.
+- `DestroysOnFailure` (`bool`): Whether a failed check destroys the scroll.
+
+### Properties
+
+#### `public Ability Ability { get; init; }`
+
+Casting ability used for the spell.
+
+#### `public bool Allowed { get; init; }`
+
+Whether the character can use the scroll.
+
+#### `public int Dc { get; init; }`
+
+Arcana DC when a check is required.
+
+#### `public bool DestroysOnFailure { get; init; }`
+
+Whether a failed check destroys the scroll.
+
+#### `public bool RequiresArcanaCheck { get; init; }`
+
+Whether an Intelligence (Arcana) check is required.
 
 ## `SeedDerivation`
 

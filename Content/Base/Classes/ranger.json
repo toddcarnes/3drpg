@@ -88,7 +88,8 @@
             "trigger": "when you finish a Long Rest",
             "recharge": "long-rest",
             "effects": [
-              "spells"
+              "spells",
+              "passive:spellcasting-1"
             ]
           }
         },
@@ -100,7 +101,10 @@
           "mechanics": {
             "kind": "resource",
             "trigger": "when you finish a Long Rest",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:favored-enemy-1"
+            ]
           }
         },
         {
@@ -113,7 +117,8 @@
             "trigger": "Whenever you finish a Long Rest, you can change the kinds of weapons you chose",
             "recharge": "long-rest",
             "effects": [
-              "weapon-mastery"
+              "weapon-mastery",
+              "passive:weapon-mastery-1"
             ],
             "choiceSpec": {
               "kind": "weaponMastery",
@@ -156,7 +161,9 @@
                 "prompt": "Deft Explorer: Choose 2 languages."
               }
             ],
-            "effects": []
+            "effects": [
+              "passive:deft-explorer-2"
+            ]
           }
         },
         {
@@ -169,7 +176,8 @@
             "trigger": "Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip",
             "effects": [
               "fighting-style",
-              "spells"
+              "spells",
+              "passive:fighting-style-2"
             ],
             "choiceSpec": {
               "kind": "feat",
@@ -199,7 +207,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass’s features that are of your Ranger level or lower."
+            "notes": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass’s features that are of your Ranger level or lower.",
+            "effects": [
+              "passive:ranger-subclass-3"
+            ]
           }
         }
       ],
@@ -221,7 +232,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Ranger levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -246,7 +260,8 @@
             "kind": "active",
             "trigger": "whenever you take the Attack action on your turn",
             "effects": [
-              "extra-attack:1"
+              "extra-attack:1",
+              "passive:extra-attack-5"
             ]
           }
         }
@@ -271,7 +286,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "speed:+10"
+              "speed:+10",
+              "passive:roving-6"
             ]
           }
         }
@@ -294,7 +310,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-7"
+            ]
           }
         }
       ],
@@ -316,7 +335,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -344,7 +366,10 @@
               "count": 2,
               "grant": "expertise",
               "prompt": "Expertise: Choose 2 proficient skills to gain Expertise."
-            }
+            },
+            "effects": [
+              "passive:expertise-9"
+            ]
           }
         }
       ],
@@ -371,7 +396,8 @@
             "trigger": "when you finish a Long Rest",
             "recharge": "short-or-long-rest",
             "effects": [
-              "condition:exhaustion"
+              "condition:exhaustion",
+              "passive:tireless-10"
             ]
           }
         }
@@ -394,7 +420,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-11"
+            ]
           }
         }
       ],
@@ -416,7 +445,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -438,7 +470,10 @@
           "description": "Taking damage can’t break your Concentration on Hunter’s Mark.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:relentless-hunter-13"
+            ]
           }
         }
       ],
@@ -466,7 +501,8 @@
             "resource": "uses=your Wisdom modifier (minimum of once)",
             "recharge": "long-rest",
             "effects": [
-              "condition:invisible"
+              "condition:invisible",
+              "passive:natures-veil-14"
             ]
           }
         }
@@ -489,7 +525,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-15"
+            ]
           }
         }
       ],
@@ -511,7 +550,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -535,7 +577,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "advantage:attack"
+              "advantage:attack",
+              "passive:precise-hunter-17"
             ]
           }
         }
@@ -558,7 +601,10 @@
           "description": "Your connection to the forces of nature grants you Blindsight with a range of 30 feet.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:feral-senses-18"
+            ]
           }
         }
       ],
@@ -586,7 +632,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -608,7 +657,10 @@
           "description": "The damage die of your Hunter’s Mark is a d10 rather than a d6.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:foe-slayer-20"
+            ]
           }
         }
       ],
@@ -809,7 +861,10 @@
               "description": "You can call on the forces of nature to reveal certain strengths and weaknesses of your prey. While a creature is marked by your Hunter’s Mark, you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:hunters-lore"
+                ]
               }
             },
             {
@@ -822,7 +877,8 @@
                 "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
                 "recharge": "short-or-long-rest",
                 "effects": [
-                  "damage-bonus"
+                  "damage-bonus",
+                  "passive:hunters-prey"
                 ],
                 "choiceSpec": {
                   "kind": "fixedOptions",
@@ -914,7 +970,10 @@
                   ],
                   "prompt": "Defensive Tactics: Choose Escape the Horde or Multiattack Defense."
                 },
-                "restSwappable": true
+                "restSwappable": true,
+                "effects": [
+                  "passive:defensive-tactics"
+                ]
               }
             }
           ]
@@ -930,7 +989,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different crea"
+                "trigger": "when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different crea",
+                "effects": [
+                  "passive:superior-hunters-prey"
+                ]
               }
             }
           ]
@@ -948,7 +1010,8 @@
                 "kind": "passive",
                 "trigger": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type u",
                 "effects": [
-                  "resistance"
+                  "resistance",
+                  "passive:superior-hunters-defense"
                 ]
               }
             }

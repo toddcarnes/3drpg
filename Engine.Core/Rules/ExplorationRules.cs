@@ -760,6 +760,20 @@ public static class ExplorationRules
     }
 
     /// <summary>
+    /// Gets a character's climb speed in feet, including Second-Story Work/Roving.
+    /// </summary>
+    /// <param name="character">Character.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Climb speed in feet, or 0 when no climb speed is granted.</returns>
+    public static int GetCharacterClimbSpeed(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        return effects.ClimbSpeedEqualsBaseSpeed ? GetCharacterSpeed(character, content) : 0;
+    }
+
+    /// <summary>
     /// Computes ambient light level at a target cell from scene lights and unobstructed rays.
     /// </summary>
     /// <param name="scene">Scene definition.</param>
@@ -979,8 +993,7 @@ public static class ExplorationRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
         var effects = CharacterEffectRules.Derive(character, content);
-        var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
-        var context = new CheckContext(character.AbilityScores, character.Level, derived);
+        var context = ClassFeatureRules.CreateCheckContext(character, content);
         var perceptionBonus = 0;
         if (effects.SkillBonuses.TryGetValue(SkillIds.Perception, out var specific))
         {
@@ -1065,8 +1078,7 @@ public static class ExplorationRules
             return new ExplorationResult(state, false, "No valid observer or scene.");
         }
 
-        var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
-        var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
+        var context = ClassFeatureRules.CreateCheckContext(observer, content);
         var checkModifiers = CharacterEffectRules.GetCheckModifiers(observer, content, SkillIds.Perception, Ability.Wisdom);
         var currentRng = state.Rng;
         var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
@@ -1133,8 +1145,7 @@ public static class ExplorationRules
             return new ExplorationResult(state, false, "Trap must be detected before it can be disarmed.");
         }
 
-        var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
-        var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
+        var context = ClassFeatureRules.CreateCheckContext(observer, content);
         var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, content);
         if (toolId is not null &&
             !InventoryRules.GetCarriedToolProficiencyIds(observer.Inventory, content.Items).Contains(toolId))

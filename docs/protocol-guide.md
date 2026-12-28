@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 7`, `SchemaFingerprint = 35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 8`, `SchemaFingerprint = cd5067c56bd9e0181fc8b226b7b56061c43068062dacfabc8f1d09802f9053db`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`7`) + deterministic `SchemaFingerprint` (`35095127...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`8`) + deterministic `SchemaFingerprint` (`cd5067...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `7`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `8`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `cd5067c56bd9e0181fc8b226b7b56061c43068062dacfabc8f1d09802f9053db`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 7,
-  "schemaFingerprint": "35095127daee0bff754e5395e38da3d3ef6b17636f70c2f5a3bb83d13a5922e2",
+  "protocolRevision": 8,
+  "schemaFingerprint": "cd5067c56bd9e0181fc8b226b7b56061c43068062dacfabc8f1d09802f9053db",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -1288,6 +1288,11 @@ Invalid trigger/payload combinations or unknown kinds/ranges/subjects reject at 
   - Other exploration option activations return "Unsupported exploration option activation ..." failure; not all option actions are usable outside combat.
 - Responses are `GameActionResponse` with `Success`/`Message`/`Snapshot`; details (pact weapon, familiar form, gaze target, wards, resistance) also appear in `GameCharacterDetailResponse.ExtraSheetRows`/`OptionActions`.
 
+### 11.7a Class features and pickpocketing
+
+- `GameCharacterDetailResponse.ClassFeatures[]` lists direct class/subclass feature actions (`GameClassFeatureMessage`). Send `UseClassFeatureRequest { PlayerId, GameId, FeatureId, TargetId?, TargetIds?, OptionId?, SpellId?, ItemId?, DamageType?, Ability?, Amount?, SlotLevels?, SkillId?, ObjectId? }`; the server validates unlock/resource/action economy and returns `GameActionResponse` (combat maps to `CombatActionKind.UseFeature`).
+- Pickpocketing is a two-step exploration flow (not allowed in combat): `GetPickpocketOptionsRequest` returns nearby NPC/merchant targets with DC, copper, and stealable items; `ExplorationPickpocketRequest` attempts a Dexterity (Sleight of Hand) check and transfers the chosen item/currency on success. Failure sets `Detected=true`, no transfer occurs, and the server records the `Petty Theft` crime against the appropriate jurisdiction (heat/bounty) and marks the target hostile.
+
 ### 11.8 Conditions, active effects and duration
 
 `GameActiveEffectMessage` appears in party members, combatants, and character detail:
@@ -1323,7 +1328,7 @@ Concentration state is on party/character detail (`ConcentrationSpellId`, `Conce
 `GetCharacterDetailRequest { PlayerId, GameId, CharacterId? }`:
 
 - Without `CharacterId` (or empty), resolves the caller's controlled active-party character. With `CharacterId`, the server returns it only if the character is owned by `PlayerId` **and** is in the active party; otherwise `LobbyErrorEvent { Code="character_not_found" }`.
-- Response `GameCharacterDetailResponse` is the full character sheet for UI/inventory/spellcasting decisions (71 keys; full table in catalog). Key groups:
+- Response `GameCharacterDetailResponse` is the full character sheet for UI/inventory/spellcasting decisions (72 keys; full table in catalog). Key groups:
   - Identity: `CharacterId`, `Name`, `ClassId`/`ClassName`, `SpeciesId`/`SpeciesName`, `LineageId?`, `BackgroundId`/`BackgroundName`, `Level`, `Alignment?`.
   - Defenses/stats: `CurrentHp`, `MaxHp`, `TemporaryHp`, `ArmorClass`, `Initiative`, `Speed`, `ProficiencyBonus`, `HitDie`, `AbilityScores` dictionary (`Strength`, `Dexterity`, `Constitution`, `Intelligence`, `Wisdom`, `Charisma`), `SavingThrows[]`, `Skills[]`, `PassivePerception`, `SpellSaveDC?`, `SpellAttackBonus?`, `ExpertiseSkills[]`, `ToolProficiencies[]`, `WeaponProficiencies[]`, `ArmorTraining[]`, `Languages[]`, `Feats[]`, `Traits[]`.
   - Features/resources: `Features[]` (`GameFeatureSummaryMessage { Id, Name, Description, RemainingUses?, MaxUses? }`), `WeaponMasteries[]` (labels with mastery property), `WeaponAttacks[]` (formatted lines), `ExtraSheetRows` dictionary (custom content rows; e.g. `"Pact Weapon"`, `"Familiar"`, `"Gaze of Two Minds"`, `"Gift of the Protectors Wards"`, `"Familiar Resistance"`).
@@ -1864,7 +1869,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 116 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 119 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -1970,6 +1975,9 @@ All 116 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `CombatReadyRequest` | `GameActionResponse` | Embedded `Success=false` (no combat/no char/not turn/invalid trigger or payload/rule error). |
 | `CombatReactionRequest` | `GameActionResponse` | Embedded `Success=false` (no pending window/stale id/not reactor owner/rule error). |
 | `UseCharacterOptionRequest` | `GameActionResponse` | Embedded `Success=false` (no active char/unsupported option/not known/prereq/uses/target/rule error). In combat maps to UseOption action. |
+| `UseClassFeatureRequest` | `GameActionResponse` | Embedded `Success=false` (no char/incapacitated/feature not unlocked/unsupported/action economy/resource/target/rule error). In combat maps to UseFeature action. |
+| `GetPickpocketOptionsRequest` | `PickpocketOptionsResponse` | Empty target list when no nearby target exists; `LobbyErrorEvent` for session/auth failures. |
+| `ExplorationPickpocketRequest` | `PickpocketActionResponse` | Embedded `Success=false` (combat/out of reach/empty request/unknown target/capacity/check failure with `Detected=true` and crime consequence). |
 | `UseItemRequest` | `GameActionResponse` | Embedded `Success=false` (no char/incapacitated/unknown item/unowned/not usable/no allowance/not turn/bad target/dead target/rule error). |
 
 ### 18.7 Character detail, inventory, management, level-up
@@ -2182,6 +2190,7 @@ These enums are not declared as `Engine.Protocol` enum types, but their integer 
 | 16 | `EndTurn` | End turn |
 | 17 | `Flee` | Flee combat |
 | 18 | `OffhandAttack` | Two-weapon off-hand attack |
+| 19 | `UseFeature` | Activate class/subclass feature |
 
 #### `CombatTriggerKind`
 
@@ -4114,6 +4123,25 @@ Detailed character sheet, equipment, currency, and inventory.
 | 68 | `OptionActions` | `GameOptionActionMessage[]` | Structured active/triggered option actions with usage metadata. |
 | 69 | `ShortRestSwapGroups` | `GameRestSwapGroupMessage[]` | Rest-swap groups available on a Short Rest. |
 | 70 | `LongRestSwapGroups` | `GameRestSwapGroupMessage[]` | Rest-swap groups available on a Long Rest. |
+| 71 | `ClassFeatures` | `GameClassFeatureMessage[]` | Activatable class/subclass feature actions with usage metadata. |
+
+#### `GameClassFeatureMessage`
+
+Player-facing summary of an activatable class or subclass feature.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Id` | `string` | Feature id. |
+| 1 | `Name` | `string` | Display name. |
+| 2 | `Description` | `string` | Feature description. |
+| 3 | `Activation` | `string` | Activation token (action, bonus-action, reaction, free, on-hit). |
+| 4 | `Recharge` | `string?` | Recharge token when applicable. |
+| 5 | `ResourceKey` | `string?` | Tracked resource key when applicable. |
+| 6 | `RemainingUses` | `int?` | Remaining uses when tracked. |
+| 7 | `MaxUses` | `int?` | Maximum uses when tracked. |
+| 8 | `OptionIds` | `string[]` | Selectable option/mode ids. |
+| 9 | `RequiresTarget` | `bool` | Whether activation expects a target. |
+| 10 | `CombatOnly` | `bool` | Whether activation is only valid in combat. |
 
 #### `GameOptionActionMessage`
 
@@ -4775,6 +4803,101 @@ Request activating or configuring a structured choice option in combat or explor
 | 4 | `TargetIds` | `Guid[]?` | Optional target ids for multi-target option activations. |
 | 5 | `ItemId` | `string?` | Optional item id (Pact of the Blade weapon bond). |
 | 6 | `DamageType` | `string?` | Optional damage type choice. |
+
+#### `UseClassFeatureRequest`
+
+Request activating a class or subclass feature in combat or exploration.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `FeatureId` | `string` | Feature id. |
+| 3 | `TargetId` | `Guid?` | Optional single target character/combatant id. |
+| 4 | `TargetIds` | `Guid[]?` | Optional multiple target ids. |
+| 5 | `OptionId` | `string?` | Optional feature mode/option id. |
+| 6 | `SpellId` | `string?` | Optional spell id (Divine Intervention, Favored Enemy, Memorize Spell). |
+| 7 | `ItemId` | `string?` | Optional item id or entry id. |
+| 8 | `DamageType` | `string?` | Optional damage type id. |
+| 9 | `Ability` | `string?` | Optional ability id. |
+| 10 | `Amount` | `int?` | Optional numeric amount. |
+| 11 | `SlotLevels` | `int[]?` | Optional spell slot levels for feature recovery/conversion. |
+| 12 | `SkillId` | `string?` | Optional skill id. |
+| 13 | `ObjectId` | `string?` | Optional scene object id (door/trap). |
+
+#### `GetPickpocketOptionsRequest`
+
+Request nearby pickpocket targets and their stealable contents.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+
+#### `PickpocketItemMessage`
+
+One stealable item projected for pickpocket selection.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `ItemId` | `string` | Item content id. |
+| 1 | `Name` | `string` | Display name. |
+| 2 | `Quantity` | `int` | Available quantity. |
+
+#### `PickpocketTargetMessage`
+
+Nearby pickpocket target projection.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `TargetId` | `string` | Stable target id. |
+| 1 | `Name` | `string` | Display name. |
+| 2 | `Kind` | `string` | Target kind ("npc" or "merchant"). |
+| 3 | `X` | `int` | Grid x coordinate. |
+| 4 | `Y` | `int` | Grid y coordinate. |
+| 5 | `Z` | `int` | Vertical layer Z. |
+| 6 | `Dc` | `int` | Sleight of Hand DC. |
+| 7 | `Copper` | `int` | Stealable currency in copper pieces. |
+| 8 | `Items` | `PickpocketItemMessage[]` | Stealable items. |
+| 9 | `JurisdictionId` | `string?` | Optional jurisdiction id. |
+
+#### `PickpocketOptionsResponse`
+
+Response listing nearby pickpocket targets.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Targets` | `PickpocketTargetMessage[]` | Nearby targets. |
+
+#### `ExplorationPickpocketRequest`
+
+Request attempting to pickpocket a nearby target.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `TargetId` | `string` | Target NPC or merchant id. |
+| 3 | `ItemId` | `string?` | Optional item id to steal. |
+| 4 | `Quantity` | `int` | Item quantity to steal. |
+| 5 | `CurrencyCopper` | `int` | Copper amount to steal. |
+
+#### `PickpocketActionResponse`
+
+Result of a pickpocket attempt.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Success` | `bool` | Whether the check succeeded. |
+| 1 | `Message` | `string` | Player-facing result message. |
+| 2 | `Detected` | `bool` | Whether the target noticed the attempt. |
+| 3 | `CheckTotal` | `int?` | Sleight of Hand check total. |
+| 4 | `Dc` | `int?` | Check DC. |
+| 5 | `TransferredItemId` | `string?` | Transferred item id, if any. |
+| 6 | `TransferredQuantity` | `int` | Transferred item quantity. |
+| 7 | `TransferredCurrencyCopper` | `int` | Transferred copper pieces. |
+| 8 | `TargetId` | `string` | Target id. |
+| 9 | `Snapshot` | `GameSnapshotResponse?` | Updated game snapshot. |
 
 #### `UseItemRequest`
 

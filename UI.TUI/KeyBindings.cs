@@ -178,6 +178,12 @@ internal static class KeyActions
     /// <summary>Cycle the local-scene map renderer.</summary>
     public const string CycleMapRenderer = "cycle_map_renderer";
 
+    /// <summary>Open the class/subclass feature action picker.</summary>
+    public const string ClassFeature = "class_feature";
+
+    /// <summary>Pickpocket a nearby NPC or merchant.</summary>
+    public const string Pickpocket = "pickpocket";
+
     private const KeyContext AllPlay = KeyContext.LocalScene | KeyContext.Combat | KeyContext.Overland;
     private const KeyContext LocalAndCombat = KeyContext.LocalScene | KeyContext.Combat;
 
@@ -229,6 +235,8 @@ internal static class KeyActions
         new KeyActionDefinition(Spellbook, "Spellbook", "Shared", LocalAndCombat, "M"),
         new KeyActionDefinition(CastSpell, "Cast Spell", "Shared", LocalAndCombat, "Z"),
         new KeyActionDefinition(UseItem, "Use Item", "Shared", LocalAndCombat, "U"),
+        new KeyActionDefinition(ClassFeature, "Use Class Feature", "Shared", LocalAndCombat, "F5"),
+        new KeyActionDefinition(Pickpocket, "Pickpocket Nearby Target", "Exploration", KeyContext.LocalScene, "F6"),
     };
 
     private static readonly Dictionary<string, KeyActionDefinition> ById =

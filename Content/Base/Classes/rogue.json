@@ -99,7 +99,10 @@
                 "sleight-of-hand",
                 "stealth"
               ]
-            }
+            },
+            "effects": [
+              "passive:expertise-1"
+            ]
           }
         },
         {
@@ -111,7 +114,8 @@
             "kind": "active",
             "effects": [
               "damage-bonus",
-              "extra-damage:sneak-attack"
+              "extra-damage:sneak-attack",
+              "passive:sneak-attack-1"
             ]
           }
         },
@@ -129,7 +133,10 @@
               "kind": "language",
               "count": 1,
               "prompt": "Thieves' Cant: Choose 1 additional language."
-            }
+            },
+            "effects": [
+              "passive:thieves-cant-1"
+            ]
           }
         },
         {
@@ -140,7 +147,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "weapon-mastery"
+              "weapon-mastery",
+              "passive:weapon-mastery-1"
             ],
             "choiceSpec": {
               "kind": "weaponMastery",
@@ -162,7 +170,10 @@
           "type": "Active",
           "mechanics": {
             "kind": "active",
-            "activation": "bonus-action"
+            "activation": "bonus-action",
+            "effects": [
+              "passive:cunning-action-2"
+            ]
           }
         }
       ]
@@ -178,7 +189,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass’s features that are of your Rogue level or lower."
+            "notes": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass’s features that are of your Rogue level or lower.",
+            "effects": [
+              "passive:rogue-subclass-3"
+            ]
           }
         },
         {
@@ -189,7 +203,10 @@
           "mechanics": {
             "kind": "active",
             "activation": "bonus-action",
-            "trigger": "if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn"
+            "trigger": "if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn",
+            "effects": [
+              "passive:steady-aim-3"
+            ]
           }
         }
       ]
@@ -204,7 +221,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ]
@@ -222,7 +242,8 @@
             "kind": "passive",
             "trigger": "When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects",
             "effects": [
-              "condition:poisoned"
+              "condition:poisoned",
+              "passive:cunning-strike-5"
             ],
             "toolReferences": [
               "poisoners-kit"
@@ -235,7 +256,10 @@
           "description": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack’s damage against you (round down).",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:uncanny-dodge-5"
+            ]
           }
         }
       ]
@@ -250,7 +274,10 @@
           "description": "Expertise",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:expertise-6"
+            ]
           }
         }
       ]
@@ -268,7 +295,8 @@
             "kind": "passive",
             "trigger": "When you’re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take n",
             "effects": [
-              "condition:incapacitated"
+              "condition:incapacitated",
+              "passive:evasion-7"
             ]
           }
         },
@@ -279,7 +307,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as"
+            "trigger": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as",
+            "effects": [
+              "passive:reliable-talent-7"
+            ]
           }
         }
       ]
@@ -294,7 +325,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ]
@@ -309,7 +343,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-9"
+            ]
           }
         }
       ]
@@ -324,7 +361,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-10"
+            ]
           }
         }
       ]
@@ -340,7 +380,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "when you deal Sneak Attack damage, paying the die cost for each effect"
+            "trigger": "when you deal Sneak Attack damage, paying the die cost for each effect",
+            "effects": [
+              "passive:improved-cunning-strike-11"
+            ]
           }
         }
       ]
@@ -355,7 +398,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ]
@@ -370,7 +416,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-13"
+            ]
           }
         }
       ]
@@ -388,7 +437,8 @@
             "kind": "active",
             "activation": "bonus-action",
             "effects": [
-              "condition:blinded"
+              "condition:blinded",
+              "passive:devious-strikes-14"
             ]
           }
         }
@@ -404,7 +454,10 @@
           "description": "Your cunning mind is exceptionally difficult to control. You gain proficiency in Wisdom and Charisma saving throws.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:slippery-mind-15"
+            ]
           }
         }
       ]
@@ -419,7 +472,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ]
@@ -434,7 +490,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-17"
+            ]
           }
         }
       ]
@@ -451,7 +510,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "condition:incapacitated"
+              "condition:incapacitated",
+              "passive:elusive-18"
             ]
           }
         }
@@ -473,7 +533,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ]
@@ -490,7 +553,10 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "when you need to",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:stroke-of-luck-20"
+            ]
           }
         }
       ]
@@ -517,6 +583,9 @@
                 "activation": "bonus-action",
                 "toolReferences": [
                   "thieves-tools"
+                ],
+                "effects": [
+                  "passive:fast-hands"
                 ]
               }
             },
@@ -526,7 +595,10 @@
               "description": "You’ve trained to get into especially hard-to-reach places, granting you these benefits. Climber. You gain a Climb Speed equal to your Speed. Jumper. You can determine your jump distance using your Dexterity rather than your Strength.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:second-story-work"
+                ]
               }
             }
           ]
@@ -544,7 +616,8 @@
                 "kind": "passive",
                 "trigger": "If you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Th",
                 "effects": [
-                  "condition:invisible"
+                  "condition:invisible",
+                  "passive:supreme-sneak"
                 ]
               }
             }
@@ -563,7 +636,8 @@
                 "kind": "spellcasting",
                 "trigger": "Whenever you use a magic item property that expends charges, roll 1d6",
                 "effects": [
-                  "spells"
+                  "spells",
+                  "passive:use-magic-device"
                 ]
               }
             }
@@ -579,7 +653,10 @@
               "description": "You are adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal Initiative and your second turn at your Initiative minus 10.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive"
+                "kind": "passive",
+                "effects": [
+                  "passive:thiefs-reflexes"
+                ]
               }
             }
           ]

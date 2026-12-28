@@ -215,6 +215,18 @@ public sealed record CharacterEffectModifiers
     /// <summary>Gets temporary HP ability-modifier multipliers granted on damaging cantrip casts keyed by class id.</summary>
     public IReadOnlyDictionary<string, int> CantripDamageTempHpBonus { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Gets passive class/subclass feature ids unlocked by this character.</summary>
+    public IReadOnlySet<string> PassiveFeatures { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets saving throw proficiencies granted by passive class features (for example Slippery Mind).</summary>
+    public IReadOnlySet<Ability> SavingThrowProficiencies { get; init; } = new HashSet<Ability>();
+
+    /// <summary>Gets whether climb speed equals base walking speed (Second-Story Work).</summary>
+    public bool ClimbSpeedEqualsBaseSpeed { get; init; }
+
+    /// <summary>Gets derived maximum HP bonus from class features (Draconic Resilience).</summary>
+    public int MaxHpBonus { get; init; }
+
     /// <summary>Gets recognized deferred-mechanic tokens.</summary>
     public IReadOnlyList<string> DeferredEffects { get; init; } = Array.Empty<string>();
 
@@ -230,12 +242,18 @@ public sealed record CharacterEffectModifiers
     /// <param name="category">Category token.</param>
     /// <returns>True for disadvantage.</returns>
     public bool HasDisadvantage(string category) => this.DisadvantageCategories.Contains(category);
+
+    /// <summary>Gets whether a passive class/subclass feature id is active for this character.</summary>
+    /// <param name="featureId">Feature id.</param>
+    /// <returns>True when unlocked as a passive feature flag.</returns>
+    public bool HasPassiveFeature(string featureId)
+        => this.PassiveFeatures.Contains(featureId);
 }
 
 /// <summary>
 /// Pure passive-effect derivation from canonical character state and loaded content (ADR 0013 #88).
 /// </summary>
-public static class CharacterEffectRules
+public static partial class CharacterEffectRules
 {
     /// <summary>Derives all recognized passive modifiers and spell grants for a character.</summary>
     /// <param name="character">Character to evaluate.</param>
@@ -374,6 +392,7 @@ public static class CharacterEffectRules
             ApplyFeatEffects(acc, character, content, featId, appliedFeats);
         }
 
+        ApplyClassFeaturePassiveRules(acc, character, content);
         return acc.ToModifiers();
     }
 
@@ -965,29 +984,23 @@ public static class CharacterEffectRules
                 }
 
                 break;
+            case "passive":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.PassiveFeatures.Add(parts[1]);
+                }
+
+                break;
             case "deferred":
                 acc.Deferred.Add(token);
                 break;
-            // Audited SRD abilities whose full runtime behavior is explicitly deferred in ADR 0041.
+            // Class feature runtime markers implemented by ClassFeatureRules (#210).
             case "bardic-inspiration":
             case "channel-divinity":
             case "wild-shape":
             case "resource-recovery":
             case "extra-action":
             case "rage":
-            case "grapple-on-hit":
-            case "restrain":
-            case "miss-reroll-or-critical":
-            case "inspiration-or-reroll":
-            case "bypass-damage-resistance":
-            case "invisibility-in-dim-light-or-darkness":
-            case "skill-or-tool-proficiency":
-            case "cantrips":
-            case "level1-spell":
-            case "spellcasting-ability":
-            case "teleport":
-                acc.Deferred.Add(token);
-                break;
             case "metamagic":
             case "sorcery-cost":
             case "condition":
@@ -1007,6 +1020,21 @@ public static class CharacterEffectRules
             case "gaze-of-two-minds":
             case "pact-tome":
             case "spellbook-add-per-slot-level":
+                break;
+
+            // Audited feat/other abilities whose full runtime behavior remains explicitly deferred.
+            case "grapple-on-hit":
+            case "restrain":
+            case "miss-reroll-or-critical":
+            case "inspiration-or-reroll":
+            case "bypass-damage-resistance":
+            case "invisibility-in-dim-light-or-darkness":
+            case "skill-or-tool-proficiency":
+            case "cantrips":
+            case "level1-spell":
+            case "spellcasting-ability":
+            case "teleport":
+                acc.Deferred.Add(token);
                 break;
             default:
                 acc.Unrecognized.Add(token);
@@ -1186,6 +1214,14 @@ public static class CharacterEffectRules
 
         public Dictionary<string, int> CantripDamageTempHp { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+        public HashSet<string> PassiveFeatures { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<Ability> SavingThrowProficiencies { get; } = new();
+
+        public bool ClimbSpeedEqualsBaseSpeed { get; set; }
+
+        public int MaxHpBonus { get; set; }
+
         public List<string> Deferred { get; } = new();
 
         public List<string> Unrecognized { get; } = new();
@@ -1256,6 +1292,10 @@ public static class CharacterEffectRules
                 MaximizeTempHpSpells = this.MaximizeTempHpSpells,
                 ExtraAttackCount = this.ExtraAttackCount,
                 CantripDamageTempHpBonus = this.CantripDamageTempHp,
+                PassiveFeatures = this.PassiveFeatures,
+                SavingThrowProficiencies = this.SavingThrowProficiencies,
+                ClimbSpeedEqualsBaseSpeed = this.ClimbSpeedEqualsBaseSpeed,
+                MaxHpBonus = this.MaxHpBonus,
                 DeferredEffects = this.Deferred.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 UnrecognizedEffects = this.Unrecognized.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             };

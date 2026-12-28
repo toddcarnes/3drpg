@@ -67,7 +67,8 @@
             "trigger": "if you aren’t wearing Heavy armor",
             "recharge": "short-or-long-rest",
             "effects": [
-              "rage"
+              "rage",
+              "passive:rage-1"
             ]
           }
         },
@@ -79,7 +80,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "unarmored-defense"
+              "unarmored-defense",
+              "passive:unarmored-defense-1"
             ]
           }
         },
@@ -93,7 +95,8 @@
             "trigger": "Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices",
             "recharge": "long-rest",
             "effects": [
-              "weapon-mastery"
+              "weapon-mastery",
+              "passive:weapon-mastery-1"
             ],
             "choiceSpec": {
               "kind": "weaponMastery",
@@ -119,7 +122,8 @@
             "trigger": "when you dodge perils",
             "effects": [
               "advantage:save:Dexterity",
-              "condition:incapacitated"
+              "condition:incapacitated",
+              "passive:danger-sense-2"
             ]
           }
         },
@@ -132,7 +136,8 @@
             "kind": "active",
             "trigger": "When you make your first attack roll on your turn, you can decide to attack recklessly",
             "effects": [
-              "advantage:attack"
+              "advantage:attack",
+              "passive:reckless-attack-2"
             ]
           }
         }
@@ -149,7 +154,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass’s features that are of your Barbarian level or lower."
+            "notes": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass’s features that are of your Barbarian level or lower.",
+            "effects": [
+              "passive:barbarian-subclass-3"
+            ]
           }
         },
         {
@@ -174,7 +182,10 @@
               ],
               "skillReferencesRestricted": true,
               "prompt": "Primal Knowledge: Choose 1 new skill proficiency from the Barbarian skill list."
-            }
+            },
+            "effects": [
+              "passive:primal-knowledge-3"
+            ]
           }
         }
       ]
@@ -189,7 +200,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Barbarian levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ]
@@ -207,7 +221,8 @@
             "kind": "active",
             "trigger": "whenever you take the Attack action on your turn",
             "effects": [
-              "extra-attack:1"
+              "extra-attack:1",
+              "passive:extra-attack-5"
             ]
           }
         },
@@ -219,7 +234,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "speed:+10"
+              "speed:+10",
+              "passive:fast-movement-5"
             ]
           }
         }
@@ -235,7 +251,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ]
@@ -252,7 +271,8 @@
           "mechanics": {
             "kind": "passive",
             "effects": [
-              "advantage:initiative"
+              "advantage:initiative",
+              "passive:feral-instinct-7"
             ]
           }
         },
@@ -264,7 +284,10 @@
           "mechanics": {
             "kind": "active",
             "activation": "bonus-action",
-            "trigger": "As part of the Bonus Action you take to enter your Rage, you can move up to half your Speed"
+            "trigger": "As part of the Bonus Action you take to enter your Rage, you can move up to half your Speed",
+            "effects": [
+              "passive:instinctive-pounce-7"
+            ]
           }
         }
       ]
@@ -279,7 +302,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ]
@@ -297,7 +323,8 @@
             "kind": "passive",
             "trigger": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn",
             "effects": [
-              "damage-bonus"
+              "damage-bonus",
+              "passive:brutal-strike-9"
             ]
           }
         }
@@ -313,7 +340,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-10"
+            ]
           }
         }
       ]
@@ -332,7 +362,8 @@
             "trigger": "If you drop to 0 Hit Points while your Rage is active and don’t die outright, you can make a DC 10 Constitution saving throw",
             "recharge": "long-rest",
             "effects": [
-              "rage"
+              "rage",
+              "passive:relentless-rage-11"
             ]
           }
         }
@@ -348,7 +379,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ]
@@ -363,7 +397,10 @@
           "description": "You have honed new ways to attack furiously. The following effects are now among your Brutal Strike options. Staggering Blow. The target has Disadvantage on the next saving throw it makes, and it can’t make Opportunity Attacks until the start of your next turn. Sundering Blow. Before the start of your next turn, the next attack roll made by another creature against the target gains a +5 bonus to the roll. An attack roll can gain only one Sundering Blow bonus.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:improved-brutal-strike-13"
+            ]
           }
         }
       ]
@@ -378,7 +415,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ]
@@ -398,7 +438,8 @@
             "recharge": "long-rest",
             "effects": [
               "condition:incapacitated",
-              "rage"
+              "rage",
+              "passive:persistent-rage-15"
             ]
           }
         }
@@ -414,7 +455,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ]
@@ -430,7 +474,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "whenever you use your Brutal Strike feature"
+            "trigger": "whenever you use your Brutal Strike feature",
+            "effects": [
+              "passive:improved-brutal-strike-17"
+            ]
           }
         }
       ]
@@ -445,7 +492,10 @@
           "description": "If your total for a Strength check or Strength saving throw is less than your Strength score, you can use that score in place of the total.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:indomitable-might-18"
+            ]
           }
         }
       ]
@@ -466,7 +516,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ]
@@ -481,7 +534,10 @@
           "description": "You embody primal power. Your Strength and Constitution scores increase by 4, to a maximum of 25.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:primal-champion-20"
+            ]
           }
         }
       ]
@@ -507,7 +563,8 @@
                 "kind": "passive",
                 "trigger": "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a St",
                 "effects": [
-                  "damage-bonus"
+                  "damage-bonus",
+                  "passive:frenzy"
                 ]
               }
             }
@@ -528,7 +585,8 @@
                 "effects": [
                   "condition:charmed",
                   "immunity",
-                  "rage"
+                  "rage",
+                  "passive:mindless-rage"
                 ]
               }
             }
@@ -545,7 +603,10 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that"
+                "trigger": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that",
+                "effects": [
+                  "passive:retaliation"
+                ]
               }
             }
           ]
@@ -565,7 +626,8 @@
                 "trigger": "When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 p",
                 "recharge": "long-rest",
                 "effects": [
-                  "condition:frightened"
+                  "condition:frightened",
+                  "passive:intimidating-presence"
                 ]
               }
             }

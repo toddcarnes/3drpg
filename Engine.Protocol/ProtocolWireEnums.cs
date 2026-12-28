@@ -128,6 +128,7 @@ internal static class ProtocolWireEnums
             new ProtocolEnumValue("EndTurn", 16),
             new ProtocolEnumValue("Flee", 17),
             new ProtocolEnumValue("OffhandAttack", 18),
+            new ProtocolEnumValue("UseFeature", 19),
         }),
         new ProtocolEnumContract("CombatTriggerKind", new[]
         {

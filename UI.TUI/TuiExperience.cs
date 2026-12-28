@@ -211,6 +211,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Hide: {bindings.FormatKey(KeyActions.Hide)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
                 lines.Add($"  Merchants/Services: talk to the NPC ({bindings.FormatKey(KeyActions.Talk)})  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Level Up: {bindings.FormatKey(KeyActions.LevelUp)}");
+                lines.Add($"  Class Feature: {bindings.FormatKey(KeyActions.ClassFeature)}  Pickpocket: {bindings.FormatKey(KeyActions.Pickpocket)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Renderer: {bindings.FormatKey(KeyActions.CycleMapRenderer)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
@@ -222,7 +223,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
                 lines.Add($"  Attack: {bindings.FormatKey(KeyActions.Attack)} or Enter (fixed alias)  Cycle Target: {bindings.FormatKey(KeyActions.CycleTarget)}");
                 lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Hide/Help/Shove/Grapple/Ready/Search/Study/Utilize)  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
-                lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
+                lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Class Feature: {bindings.FormatKey(KeyActions.ClassFeature)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
                 lines.Add($"  Tactical Preview: {bindings.FormatKey(KeyActions.CombatPreview)}  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}");

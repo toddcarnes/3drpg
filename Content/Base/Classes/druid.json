@@ -80,7 +80,8 @@
           "mechanics": {
             "kind": "spellcasting",
             "effects": [
-              "spells"
+              "spells",
+              "passive:spellcasting-1"
             ]
           }
         },
@@ -93,6 +94,9 @@
             "kind": "passive",
             "grantedLanguages": [
               "druidic"
+            ],
+            "effects": [
+              "passive:druidic-1"
             ]
           }
         },
@@ -149,7 +153,10 @@
                 "arcana",
                 "nature"
               ]
-            }
+            },
+            "effects": [
+              "passive:primal-order-1"
+            ]
           }
         }
       ],
@@ -181,7 +188,8 @@
             "recharge": "short-or-long-rest",
             "effects": [
               "condition:incapacitated",
-              "wild-shape"
+              "wild-shape",
+              "passive:wild-shape-2"
             ]
           }
         },
@@ -194,7 +202,10 @@
             "kind": "active",
             "activation": "action",
             "trigger": "When you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:wild-companion-2"
+            ]
           }
         }
       ],
@@ -221,7 +232,10 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "notes": "You gain a Druid subclass of your choice. The Circle of the Land subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Druid levels. For the rest of your career, you gain each of your subclass’s features that are of your Druid level or lower."
+            "notes": "You gain a Druid subclass of your choice. The Circle of the Land subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Druid levels. For the rest of your career, you gain each of your subclass’s features that are of your Druid level or lower.",
+            "effects": [
+              "passive:druid-subclass-3"
+            ]
           }
         }
       ],
@@ -247,7 +261,10 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Druid levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-4"
+            ]
           }
         }
       ],
@@ -275,7 +292,10 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "if you have no uses of Wild Shape left, you can give yourself one use by expending a spell slot (no action required)",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:wild-resurgence-5"
+            ]
           }
         }
       ],
@@ -301,7 +321,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-6"
+            ]
           }
         }
       ],
@@ -331,7 +354,8 @@
             "trigger": "when you hit a creature with an attack roll using a weapon or a Beast form’s attack in Wild Shape, you can cause the target to t",
             "effects": [
               "damage-bonus",
-              "spells"
+              "spells",
+              "passive:elemental-fury-7"
             ],
             "choiceSpec": {
               "kind": "fixedOptions",
@@ -395,7 +419,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-8"
+            ]
           }
         }
       ],
@@ -421,7 +448,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-10"
+            ]
           }
         }
       ],
@@ -447,7 +477,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-12"
+            ]
           }
         }
       ],
@@ -473,7 +506,10 @@
           "description": "Subclass feature",
           "type": "Passive",
           "mechanics": {
-            "kind": "subclass"
+            "kind": "subclass",
+            "effects": [
+              "passive:subclass-feature-14"
+            ]
           }
         }
       ],
@@ -503,7 +539,8 @@
             "trigger": "When you cast a Druid cantrip with a range of 10 feet or greater, the spell’s range increases by 300 feet",
             "effects": [
               "weapon-hit-bonus-upgrade:primal-strike:2d8",
-              "spell-range-bonus:cantrip-class-ranged:druid:300"
+              "spell-range-bonus:cantrip-class-ranged:druid:300",
+              "passive:improved-elemental-fury-15"
             ]
           }
         }
@@ -530,7 +567,10 @@
           "description": "Ability Score Improvement",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:ability-score-improvement-16"
+            ]
           }
         }
       ],
@@ -556,7 +596,10 @@
           "description": "While using Wild Shape, you can cast spells in Beast form, except for any spell that has a Material component with a cost specified or that consumes its Material component.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "effects": [
+              "passive:beast-spells-18"
+            ]
           }
         }
       ],
@@ -588,7 +631,10 @@
               "count": 1,
               "featCategory": "EpicBoon",
               "prompt": "Epic Boon: Choose 1 Epic Boon feat."
-            }
+            },
+            "effects": [
+              "passive:epic-boon-19"
+            ]
           }
         }
       ],
@@ -616,7 +662,10 @@
           "mechanics": {
             "kind": "resource",
             "trigger": "Whenever you roll Initiative and have no uses of Wild Shape left, you regain one expended use of it",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "effects": [
+              "passive:archdruid-20"
+            ]
           }
         }
       ],
@@ -1029,7 +1078,8 @@
                   "prompt": "Circle of the Land Spells: Choose a land type."
                 },
                 "effects": [
-                  "rest-swap:circle-of-the-land"
+                  "rest-swap:circle-of-the-land",
+                  "passive:circle-of-the-land-spells"
                 ],
                 "restSwappable": true
               }
@@ -1044,7 +1094,8 @@
                 "activation": "action",
                 "trigger": "when you reach Druid levels 10 (3d6) and 14 (4d6)",
                 "effects": [
-                  "healing"
+                  "healing",
+                  "passive:lands-aid"
                 ]
               }
             }
@@ -1062,9 +1113,10 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "when you finish a Short Rest, you can choose expended spell slots to recover",
-                "recharge": "short-or-long-rest",
+                "recharge": "long-rest",
                 "effects": [
-                  "resource-recovery"
+                  "resource-recovery",
+                  "passive:natural-recovery"
                 ]
               }
             }
@@ -1084,7 +1136,8 @@
                 "effects": [
                   "condition:poisoned",
                   "immunity",
-                  "resistance"
+                  "resistance",
+                  "passive:natures-ward"
                 ]
               }
             }
@@ -1103,7 +1156,8 @@
                 "kind": "active",
                 "activation": "bonus-action",
                 "effects": [
-                  "condition:incapacitated"
+                  "condition:incapacitated",
+                  "passive:natures-sanctuary"
                 ]
               }
             }

@@ -50,6 +50,7 @@ public static class CharacterEffectContentValidator
         "multiattack-defense",
         "opportunity-attack-disadvantage",
         "pact-weapon",
+        "passive",
         "pact-weapon-extra-attacks",
         "resistance",
         "save",

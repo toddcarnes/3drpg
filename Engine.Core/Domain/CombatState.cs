@@ -412,6 +412,9 @@ public enum CombatActionKind
 
     /// <summary>Bonus Action Light-property off-hand attack with a different Light weapon.</summary>
     OffhandAttack,
+
+    /// <summary>Activate an unlocked class or subclass feature.</summary>
+    UseFeature,
 }
 
 /// <summary>Atomic combat action submitted to CombatRules.Apply.</summary>
@@ -449,6 +452,10 @@ public enum CombatActionKind
 /// <param name="OptionId">Option id for UseOption actions.</param>
 /// <param name="ItemId">Optional item id for UseOption actions (Pact of the Blade weapon bond).</param>
 /// <param name="SummonFormId">Optional familiar form id when casting Find Familiar.</param>
+/// <param name="FeatureId">Optional class feature id for UseFeature actions or on-hit feature riders.</param>
+/// <param name="FeatureOptionId">Optional class feature mode/option id.</param>
+/// <param name="FeatureAmount">Optional class feature numeric amount.</param>
+/// <param name="FeatureSlotLevels">Optional spell slot levels for feature recovery/conversion.</param>
 public sealed record CombatAction(
     CombatActionKind Kind,
     Guid ActorId,
@@ -483,7 +490,11 @@ public sealed record CombatAction(
     string? OptionDamageType = null,
     string? OptionId = null,
     string? ItemId = null,
-    string? SummonFormId = null);
+    string? SummonFormId = null,
+    string? FeatureId = null,
+    string? FeatureOptionId = null,
+    int? FeatureAmount = null,
+    IReadOnlyList<int>? FeatureSlotLevels = null);
 
 /// <summary>Combat context supplied explicitly to pure combat rules.</summary>
 /// <param name="Content">Loaded game content.</param>

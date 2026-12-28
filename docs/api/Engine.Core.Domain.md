@@ -1025,7 +1025,7 @@ Atomic combat action submitted to CombatRules.Apply.
 
 ### Constructors
 
-#### `public CombatAction(CombatActionKind Kind, Guid ActorId, Guid? TargetId, string? ActionName, string? SpellId, SpellCastSource? SpellSource, GridPosition? Destination, int? AttackBonus, DiceExpression? DamageDice, IReadOnlyList<CombatDamagePart>? DamageParts, DamageType? DamageType, Ability? SaveAbility, int? SaveDC, bool HalfDamageOnSuccess, int? RangeFeet, string? ConditionId, IReadOnlyList<string>? Conditions, int? DurationRounds, IReadOnlyList<Guid>? TargetIds, GridPosition? Origin, string? SkillId, string? ObjectId, TriggerSpec? Trigger, ReadiedPayload? ReadiedPayload, Guid? PendingReactionId, bool AcceptReaction, IReadOnlyList<string>? MetamagicOptions, string? MetamagicDamageType, Guid? MetamagicTargetId, IReadOnlyList<string>? OnHitOptions, string? OptionDamageType, string? OptionId, string? ItemId, string? SummonFormId)`
+#### `public CombatAction(CombatActionKind Kind, Guid ActorId, Guid? TargetId, string? ActionName, string? SpellId, SpellCastSource? SpellSource, GridPosition? Destination, int? AttackBonus, DiceExpression? DamageDice, IReadOnlyList<CombatDamagePart>? DamageParts, DamageType? DamageType, Ability? SaveAbility, int? SaveDC, bool HalfDamageOnSuccess, int? RangeFeet, string? ConditionId, IReadOnlyList<string>? Conditions, int? DurationRounds, IReadOnlyList<Guid>? TargetIds, GridPosition? Origin, string? SkillId, string? ObjectId, TriggerSpec? Trigger, ReadiedPayload? ReadiedPayload, Guid? PendingReactionId, bool AcceptReaction, IReadOnlyList<string>? MetamagicOptions, string? MetamagicDamageType, Guid? MetamagicTargetId, IReadOnlyList<string>? OnHitOptions, string? OptionDamageType, string? OptionId, string? ItemId, string? SummonFormId, string? FeatureId, string? FeatureOptionId, int? FeatureAmount, IReadOnlyList<int>? FeatureSlotLevels)`
 
 Atomic combat action submitted to CombatRules.Apply.
 
@@ -1065,6 +1065,10 @@ Atomic combat action submitted to CombatRules.Apply.
 - `OptionId` (`string?`): Option id for UseOption actions.
 - `ItemId` (`string?`): Optional item id for UseOption actions (Pact of the Blade weapon bond).
 - `SummonFormId` (`string?`): Optional familiar form id when casting Find Familiar.
+- `FeatureId` (`string?`): Optional class feature id for UseFeature actions or on-hit feature riders.
+- `FeatureOptionId` (`string?`): Optional class feature mode/option id.
+- `FeatureAmount` (`int?`): Optional class feature numeric amount.
+- `FeatureSlotLevels` (`IReadOnlyList<int>?`): Optional spell slot levels for feature recovery/conversion.
 
 ### Properties
 
@@ -1111,6 +1115,22 @@ Destination cell for Move.
 #### `public int? DurationRounds { get; init; }`
 
 Optional condition duration in rounds.
+
+#### `public int? FeatureAmount { get; init; }`
+
+Optional class feature numeric amount.
+
+#### `public string? FeatureId { get; init; }`
+
+Optional class feature id for UseFeature actions or on-hit feature riders.
+
+#### `public string? FeatureOptionId { get; init; }`
+
+Optional class feature mode/option id.
+
+#### `public IReadOnlyList<int>? FeatureSlotLevels { get; init; }`
+
+Optional spell slot levels for feature recovery/conversion.
 
 #### `public bool HalfDamageOnSuccess { get; init; }`
 
@@ -1289,6 +1309,10 @@ Attempt to flee/withdraw from the encounter (Action; ends combat on success).
 #### `OffhandAttack = 18`
 
 Bonus Action Light-property off-hand attack with a different Light weapon.
+
+#### `UseFeature = 19`
+
+Activate an unlocked class or subclass feature.
 
 ## `CombatAttackOutcome`
 

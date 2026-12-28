@@ -509,6 +509,9 @@ public sealed class GameServerRuntime
             CombatReadyRequest request => this.HandleCombatReady(request),
             CombatReactionRequest request => this.HandleCombatReaction(request),
             UseCharacterOptionRequest request => this.HandleUseCharacterOption(request),
+            UseClassFeatureRequest request => this.HandleUseClassFeature(request),
+            GetPickpocketOptionsRequest request => this.HandleGetPickpocketOptions(request),
+            ExplorationPickpocketRequest request => this.HandleExplorationPickpocket(request),
             UseItemRequest request => this.HandleUseItem(request),
             PickupLootRequest request => this.HandlePickupLoot(request),
             GetLevelUpOptionsRequest request => this.HandleGetLevelUpOptions(request),
@@ -607,6 +610,9 @@ public sealed class GameServerRuntime
             case OverlandActionResponse overland when overland.Snapshot is not null:
                 overland.Snapshot = this.RebuildSnapshotForPlayer(overland.Snapshot, playerId);
                 return overland;
+            case PickpocketActionResponse pickpocket when pickpocket.Snapshot is not null:
+                pickpocket.Snapshot = this.RebuildSnapshotForPlayer(pickpocket.Snapshot, playerId);
+                return pickpocket;
             default:
                 return response;
         }
@@ -2003,6 +2009,7 @@ public sealed class GameServerRuntime
     private static bool IsReadOnlyPresenceRequest(object message)
         => message is GetGameSnapshotRequest
             or GetCharacterDetailRequest
+            or GetPickpocketOptionsRequest
             or GetQuestJournalRequest
             or GetOverlandMapRequest
             or OverlandTravelPreviewRequest
@@ -3036,8 +3043,7 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, "You need Thieves' Tools to pick this lock.", this.BuildGameSnapshot(state));
             }
 
-            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
-            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var context = ClassFeatureRules.CreateCheckContext(character, sessionContent);
             var modifiers = CharacterEffectRules.GetCheckModifiers(character, sessionContent, null, Ability.Dexterity);
             var check = SkillRules.RollToolCheck(context, Ability.Dexterity, "thieves-tools", dc, modifiers, state.Rng);
             var advanced = state with { Rng = check.NextRngState };
@@ -3066,8 +3072,7 @@ public sealed class GameServerRuntime
             }
 
             var character = state.Characters[characterId];
-            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
-            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var context = ClassFeatureRules.CreateCheckContext(character, sessionContent);
             var check = SkillRules.RollAbilityCheck(context, Ability.Strength, dc, null, state.Rng);
             var advanced = state with { Rng = check.NextRngState };
             if (!check.Success)
@@ -3101,8 +3106,7 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, "You need Smith's Tools to pry this door open.", this.BuildGameSnapshot(state));
             }
 
-            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
-            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var context = ClassFeatureRules.CreateCheckContext(character, sessionContent);
             var modifiers = CharacterEffectRules.GetCheckModifiers(character, sessionContent, null, Ability.Strength);
             var check = SkillRules.RollToolCheck(context, Ability.Strength, "smiths-tools", 20, modifiers, state.Rng);
             var advanced = state with { Rng = check.NextRngState };
@@ -3653,8 +3657,15 @@ public sealed class GameServerRuntime
 
         try
         {
+            var attuneInventory = character.Inventory with
+            {
+                Settings = character.Inventory.EffectiveSettings with
+                {
+                    MaxAttunedItems = ClassFeatureRules.GetMaxAttunedItems(character, this.Content),
+                },
+            };
             _ = InventoryRules.Attune(
-                character.Inventory,
+                attuneInventory,
                 this.Content.Items,
                 entry.InstanceId,
                 item => InventoryRules.MeetsAttunementPrerequisites(character, item, this.Content));
@@ -4170,7 +4181,7 @@ public sealed class GameServerRuntime
             PreparedSpellLimit = casterClass is null ? 0 : SpellRules.GetMaxPreparedSpells(character, this.Content, casterClass.Id),
             PrepareSpellCandidates = this.BuildPrepareSpellCandidates(character, casterClass),
             AttunedCount = character.Inventory.AttunedIds.Count,
-            MaxAttuned = character.Inventory.EffectiveSettings.MaxAttunedItems,
+            MaxAttuned = ClassFeatureRules.GetMaxAttunedItems(character, this.Content),
             ConcentrationDurationText = character.Spellcasting.ActiveConcentrationDuration is { } concentrationDuration
                 ? FormatEffectDuration(concentrationDuration)
                 : null,
@@ -4194,6 +4205,22 @@ public sealed class GameServerRuntime
                 .ToArray(),
             ShortRestSwapGroups = this.BuildRestSwapGroupMessages(character, ProgressionRestKind.ShortRest),
             LongRestSwapGroups = this.BuildRestSwapGroupMessages(character, ProgressionRestKind.LongRest),
+            ClassFeatures = ClassFeatureRules.GetFeatureActions(character, this.Content)
+                .Select(feature => new GameClassFeatureMessage
+                {
+                    Id = feature.Id,
+                    Name = feature.Name,
+                    Description = feature.Description,
+                    Activation = feature.Activation,
+                    Recharge = feature.Recharge,
+                    ResourceKey = feature.ResourceKey,
+                    RemainingUses = feature.RemainingUses,
+                    MaxUses = feature.MaxUses,
+                    OptionIds = feature.OptionIds.ToArray(),
+                    RequiresTarget = feature.RequiresTarget,
+                    CombatOnly = feature.CombatOnly,
+                })
+                .ToArray(),
         };
     }
 
@@ -4813,6 +4840,21 @@ public sealed class GameServerRuntime
             var updatedState = state with { ActiveCombat = updatedCombat, Characters = updatedCharacters, Rng = nextRng };
             session.SetState(updatedState);
             return this.ActionResult(true, $"Second Wind heals {healed - combatant.Hp} HP ({secondWind.RemainingUses - 1} use(s) left).", this.BuildGameSnapshot(updatedState));
+        }
+
+        if (action is "cunning-hide" or "steady-aim")
+        {
+            var featureId = action == "cunning-hide" ? "cunning-action-2" : "steady-aim-3";
+            var featureOption = action == "cunning-hide" ? "hide" : null;
+            var (updated, message, success) = this.ApplyCombatAndAdvance(
+                state,
+                new CombatAction(
+                    CombatActionKind.UseFeature,
+                    actorId,
+                    FeatureId: featureId,
+                    FeatureOptionId: featureOption));
+            session.SetState(updated);
+            return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
         }
 
         if (action == "cunning-dash" || action == "cunning-disengage")
@@ -5526,6 +5568,10 @@ public sealed class GameServerRuntime
                     : $"{actorName} rolled Death Save ({ev.Amount}): {ev.Message} (successes/failures).",
                 "weapon_mastery" => $"{actorName} [{ev.Message}].",
                 "option_damage" => $"{actorName} deals extra {ev.Amount} damage to {targetName} ({ev.Message}).",
+                "feature_damage" => $"{actorName} deals extra {ev.Amount} damage to {targetName} ({ev.Message}).",
+                "feature_activated" => actorVisible
+                    ? $"{actorName} uses {ev.Message ?? "a class feature"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}."
+                    : "An unseen creature uses a class feature.",
                 "condition_applied" => $"{targetName} is now {ev.Message}.",
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
@@ -5848,6 +5894,7 @@ public sealed class GameServerRuntime
     private static bool IsAllowedWhileSharedTimePending(object message)
         => message is GetGameSnapshotRequest
             or GetCharacterDetailRequest
+            or GetPickpocketOptionsRequest
             or VoteSharedTimeActionRequest
             or CancelSharedTimeActionRequest
             or LeaveGameRequest
@@ -5869,6 +5916,7 @@ public sealed class GameServerRuntime
     private static bool IsControlledCharacterOptionalRequest(object message)
         => message is GetGameSnapshotRequest
             or GetCharacterDetailRequest
+            or GetPickpocketOptionsRequest
             or SaveGameRequest
             or VoteSharedTimeActionRequest
             or CancelSharedTimeActionRequest
@@ -6623,6 +6671,12 @@ public sealed class GameServerRuntime
             {
                 bonusActions.Add("cunning-dash");
                 bonusActions.Add("cunning-disengage");
+                bonusActions.Add("cunning-hide");
+            }
+
+            if (ClassFeatureRules.HasFeature(currentCharacter, this.Content, "steady-aim-3"))
+            {
+                bonusActions.Add("steady-aim");
             }
 
             var mainHand = InventoryRules.GetEquippedWeapon(currentCharacter.Inventory, content.Items, EquipmentSlot.MainHand);
@@ -8334,8 +8388,15 @@ public sealed class GameServerRuntime
             InventoryState updatedInventory;
             if (action.Kind == SharedTimeActionKind.Attune)
             {
+                var attuneInventory = character.Inventory with
+                {
+                    Settings = character.Inventory.EffectiveSettings with
+                    {
+                        MaxAttunedItems = ClassFeatureRules.GetMaxAttunedItems(character, this.Content),
+                    },
+                };
                 updatedInventory = InventoryRules.Attune(
-                    character.Inventory,
+                    attuneInventory,
                     this.Content.Items,
                     action.EntryId,
                     item => InventoryRules.MeetsAttunementPrerequisites(character, item, this.Content));
@@ -8697,6 +8758,396 @@ public sealed class GameServerRuntime
         var updatedState = state with { Characters = characters };
         session.SetState(updatedState);
         return this.ActionResult(true, actionMessage, this.BuildGameSnapshot(updatedState));
+    }
+
+    private object HandleUseClassFeature(UseClassFeatureRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.ContainsKey(actorId))
+        {
+            return this.ActionResult(false, "No active character available.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, actorId, out var downedError))
+        {
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        Ability? ability = !string.IsNullOrWhiteSpace(request.Ability) &&
+                           Enum.TryParse<Ability>(request.Ability, ignoreCase: true, out var parsedAbility)
+            ? parsedAbility
+            : null;
+        var activation = new ClassFeatureActivation(
+            request.FeatureId ?? string.Empty,
+            TargetId: request.TargetId,
+            TargetIds: request.TargetIds,
+            OptionId: request.OptionId,
+            SpellId: request.SpellId,
+            ItemId: request.ItemId,
+            DamageType: request.DamageType,
+            Ability: ability,
+            Amount: request.Amount,
+            SlotLevels: request.SlotLevels,
+            SkillId: request.SkillId,
+            ObjectId: request.ObjectId);
+
+        if (state.ActiveCombat is not null)
+        {
+            var (updated, message, success) = this.ApplyCombatAndAdvance(
+                state,
+                new CombatAction(
+                    CombatActionKind.UseFeature,
+                    actorId,
+                    TargetId: request.TargetId,
+                    TargetIds: request.TargetIds,
+                    ItemId: request.ItemId,
+                    OptionDamageType: request.DamageType,
+                    FeatureId: request.FeatureId,
+                    FeatureOptionId: request.OptionId,
+                    FeatureAmount: request.Amount,
+                    FeatureSlotLevels: request.SlotLevels));
+            session.SetState(updated);
+            return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+        }
+
+        var result = ClassFeatureRules.TryActivateExploration(state, sessionContent, actorId, activation);
+        if (result.Success)
+        {
+            session.SetState(result.State);
+            session.RequestAutosave();
+            this.AppendSessionLog(result.State.GameId, result.Message, request.PlayerId);
+        }
+        else if (result.State.Rng != state.Rng)
+        {
+            session.SetState(result.State);
+        }
+
+        var snapshot = this.BuildGameSnapshot(result.State);
+        return this.ActionResult(result.Success, result.Success ? result.Message : result.Error ?? result.Message, snapshot);
+    }
+
+    private object HandleGetPickpocketOptions(GetPickpocketOptionsRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return new PickpocketOptionsResponse();
+        }
+
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        var targets = this.ResolvePickpocketTargets(state, sessionContent, world, actor).ToArray();
+        return new PickpocketOptionsResponse
+        {
+            Targets = targets.Select(target => new PickpocketTargetMessage
+            {
+                TargetId = target.TargetId,
+                Name = target.Name,
+                Kind = target.Kind,
+                X = target.X,
+                Y = target.Y,
+                Z = target.Z,
+                Dc = target.Dc,
+                Copper = target.Copper,
+                JurisdictionId = target.JurisdictionId,
+                Items = target.Items.Select(item => new PickpocketItemMessage
+                {
+                    ItemId = item.ItemId,
+                    Name = item.Name,
+                    Quantity = item.Quantity,
+                }).ToArray(),
+            }).ToArray(),
+        };
+    }
+
+    private object HandleExplorationPickpocket(ExplorationPickpocketRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return this.PickpocketResponse(state, false, false, "No active character available.", targetId: request.TargetId);
+        }
+
+        if (TryGetIncapacitatedError(state, actorId, out var downedError))
+        {
+            return this.PickpocketResponse(state, false, false, downedError, targetId: request.TargetId);
+        }
+
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        var targets = this.ResolvePickpocketTargets(state, sessionContent, world, actor).ToArray();
+        var target = targets.FirstOrDefault(candidate => string.Equals(candidate.TargetId, request.TargetId, StringComparison.OrdinalIgnoreCase));
+        if (target is null)
+        {
+            return this.PickpocketResponse(state, false, false, "No nearby pickpocket target with that id was found.", targetId: request.TargetId);
+        }
+
+        var result = PickpocketRules.TryPickpocket(
+            state,
+            sessionContent,
+            actorId,
+            target,
+            request.ItemId,
+            request.Quantity,
+            request.CurrencyCopper);
+        if (result.Check is null)
+        {
+            return this.PickpocketResponse(state, false, false, result.Error ?? result.Message, targetId: target.TargetId);
+        }
+
+        var updatedState = result.State;
+        var message = result.Message;
+        if (result.Success)
+        {
+            if (string.Equals(target.Kind, "merchant", StringComparison.OrdinalIgnoreCase))
+            {
+                MerchantDefinition? merchantDefinition = world.FindGeneratedMerchant(target.TargetId)?.Definition;
+                if (merchantDefinition is null)
+                {
+                    sessionContent.Merchants.TryGetValue(target.TargetId, out merchantDefinition);
+                }
+
+                if (merchantDefinition is not null)
+                {
+                    var merchantState = world.GetOrCreateMerchantState(merchantDefinition);
+                    if (result.TransferredItemId is { } itemId && result.TransferredQuantity > 0)
+                    {
+                        var remaining = Math.Max(0, merchantState.Stock.GetValueOrDefault(itemId) - result.TransferredQuantity);
+                        merchantState.Stock[itemId] = remaining;
+                    }
+
+                    if (result.TransferredCurrencyCopper > 0)
+                    {
+                        merchantState.Copper = Math.Max(0, merchantState.Copper - result.TransferredCurrencyCopper);
+                    }
+                }
+            }
+            else
+            {
+                var flags = new Dictionary<string, bool>(updatedState.WorldState?.Flags ?? new Dictionary<string, bool>(), StringComparer.OrdinalIgnoreCase)
+                {
+                    [$"pickpocketed:{target.TargetId}"] = true,
+                };
+                updatedState = updatedState with
+                {
+                    WorldState = (updatedState.WorldState ?? new WorldState()) with { Flags = flags },
+                };
+            }
+
+            this.AppendSessionLog(updatedState.GameId, message, request.PlayerId);
+        }
+        else if (result.Detected)
+        {
+            var crime = sessionContent.Crimes.Values.FirstOrDefault(c => c.Category == CrimeCategory.Pickpocket)
+                ?? sessionContent.Crimes.Values.FirstOrDefault(c => c.Category == CrimeCategory.Theft);
+            var jurisdictionId = target.JurisdictionId
+                ?? world.ActiveJurisdictions.Keys.FirstOrDefault()
+                ?? sessionContent.Jurisdictions.Keys.FirstOrDefault();
+            if (crime is not null && !string.IsNullOrWhiteSpace(jurisdictionId))
+            {
+                var (heat, bounty) = world.Jurisdictions.GetValueOrDefault(jurisdictionId, (0, 0));
+                var newHeat = heat + Math.Max(0, crime.BaseHeat);
+                var newBounty = bounty + Math.Max(0, crime.BaseBountyCopper);
+                world.Jurisdictions[jurisdictionId] = (newHeat, newBounty);
+                message = $"{message} Crime reported: {crime.Name} (+{crime.BaseHeat} heat, +{crime.BaseBountyCopper} cp bounty).";
+            }
+
+            world.NpcAttitudes[target.TargetId] = NpcAttitude.Hostile;
+            this.AppendSessionLog(updatedState.GameId, message, request.PlayerId);
+        }
+
+        session.SetState(updatedState);
+        session.RequestAutosave();
+        return this.PickpocketResponse(updatedState, result.Success, result.Detected, message, target.TargetId, result);
+    }
+
+    private PickpocketActionResponse PickpocketResponse(
+        GameState state,
+        bool success,
+        bool detected,
+        string message,
+        string targetId,
+        PickpocketResult? result = null)
+        => new()
+        {
+            Success = success,
+            Detected = detected,
+            Message = message,
+            TargetId = targetId ?? string.Empty,
+            CheckTotal = result?.Check?.Total,
+            Dc = result?.Check?.Dc,
+            TransferredItemId = result?.TransferredItemId,
+            TransferredQuantity = result?.TransferredQuantity ?? 0,
+            TransferredCurrencyCopper = result?.TransferredCurrencyCopper ?? 0,
+            Snapshot = this.BuildGameSnapshot(state),
+        };
+
+    private IEnumerable<PickpocketTarget> ResolvePickpocketTargets(
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world,
+        Character actor)
+    {
+        if (state.ActiveCombat is not null ||
+            state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !state.Exploration.Positions.TryGetValue(actor.Id, out var actorPosition) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            yield break;
+        }
+
+        var sceneId = state.Exploration.SceneId;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var merchant in content.Merchants.Values.Where(m => string.Equals(m.SceneId, sceneId, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!merchant.X.HasValue || !merchant.Y.HasValue ||
+                !IsAdjacent(actorPosition, merchant.X.Value, merchant.Y.Value, merchant.Z ?? 0) ||
+                !seen.Add(merchant.Id))
+            {
+                continue;
+            }
+
+            var merchantState = world.GetOrCreateMerchantState(merchant);
+            var items = merchantState.Stock
+                .Where(pair => pair.Value > 0 && content.Items.ContainsKey(pair.Key))
+                .Select(pair => new PickpocketItem(pair.Key, content.Items[pair.Key].Name, pair.Value))
+                .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (items.Length == 0 && merchantState.Copper <= 0)
+            {
+                continue;
+            }
+
+            yield return new PickpocketTarget(
+                merchant.Id,
+                merchant.Name,
+                "merchant",
+                merchant.X.Value,
+                merchant.Y.Value,
+                merchant.Z ?? 0,
+                PickpocketRules.GetTargetDc(2),
+                merchantState.Copper,
+                items,
+                merchant.JurisdictionId);
+        }
+
+        foreach (var generated in world.GetGeneratedMerchantsForScene(sceneId))
+        {
+            if (!IsAdjacent(actorPosition, generated.Position.X, generated.Position.Y, generated.Position.Z) ||
+                !seen.Add(generated.MerchantId))
+            {
+                continue;
+            }
+
+            var merchantState = world.GetOrCreateMerchantState(generated.Definition);
+            var items = merchantState.Stock
+                .Where(pair => pair.Value > 0 && content.Items.ContainsKey(pair.Key))
+                .Select(pair => new PickpocketItem(pair.Key, content.Items[pair.Key].Name, pair.Value))
+                .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (items.Length == 0 && merchantState.Copper <= 0)
+            {
+                continue;
+            }
+
+            yield return new PickpocketTarget(
+                generated.MerchantId,
+                generated.Definition.Name,
+                "merchant",
+                generated.Position.X,
+                generated.Position.Y,
+                generated.Position.Z,
+                PickpocketRules.GetTargetDc(2),
+                merchantState.Copper,
+                items,
+                generated.Definition.JurisdictionId);
+        }
+
+        foreach (var npc in content.WorldStates.Values
+            .SelectMany(workspace => workspace.Npcs ?? Array.Empty<WorldNpcDefinition>())
+            .Where(npc => string.Equals(npc.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) && npc.X.HasValue && npc.Y.HasValue))
+        {
+            if (!IsAdjacent(actorPosition, npc.X!.Value, npc.Y!.Value, npc.Z ?? 0) || !seen.Add(npc.Id))
+            {
+                continue;
+            }
+
+            if (state.WorldState?.Flags.TryGetValue($"pickpocketed:{npc.Id}", out var alreadyRobbed) == true && alreadyRobbed)
+            {
+                continue;
+            }
+
+            var copper = 5 + (npc.Id.Aggregate(0, (total, ch) => total + ch) % 20);
+            yield return new PickpocketTarget(
+                npc.Id,
+                npc.Name,
+                "npc",
+                npc.X.Value,
+                npc.Y.Value,
+                npc.Z ?? 0,
+                PickpocketRules.GetTargetDc(2),
+                copper,
+                Array.Empty<PickpocketItem>());
+        }
+
+        foreach (var npc in world.GetGeneratedNpcsForScene(sceneId))
+        {
+            var position = NpcScheduleRules.ResolvePosition(npc, scene, state.Clock.ElapsedSeconds);
+            if (!IsAdjacent(actorPosition, position.X, position.Y, position.Z) || !seen.Add(npc.NpcId))
+            {
+                continue;
+            }
+
+            if (state.WorldState?.Flags.TryGetValue($"pickpocketed:{npc.NpcId}", out var alreadyRobbed) == true && alreadyRobbed)
+            {
+                continue;
+            }
+
+            var items = npc.StartingItemIds
+                .Where(content.Items.ContainsKey)
+                .GroupBy(id => id, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new PickpocketItem(group.Key, content.Items[group.Key].Name, group.Count()))
+                .ToArray();
+            if (items.Length == 0 && npc.CurrencyCp <= 0)
+            {
+                continue;
+            }
+
+            var wisdomModifier = (int)Math.Floor((npc.AbilityScores.Wisdom - 10) / 2.0);
+            yield return new PickpocketTarget(
+                npc.NpcId,
+                npc.Name,
+                "npc",
+                position.X,
+                position.Y,
+                position.Z,
+                PickpocketRules.GetTargetDc(wisdomModifier),
+                Math.Max(0, npc.CurrencyCp),
+                items);
+        }
     }
 
     private object HandleCombatCastSpell(CombatCastSpellRequest request)
@@ -9403,16 +9854,36 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, $"There are no hostile targets to use {item.Name} on.", this.BuildGameSnapshot(state));
             }
 
+            var preservedCharge = false;
             if (ownedEntry.Charges > 0)
             {
-                updatedInventory = InventoryRules.UseCharge(updatedInventory, this.Content.Items, entryId, 1).Inventory;
+                var chargeRoll = 0;
+                if (ClassFeatureRules.HasFeature(actor, this.Content, "use-magic-device"))
+                {
+                    var (roll, afterRoll) = nextRng.NextDie(6);
+                    nextRng = afterRoll;
+                    chargeRoll = roll;
+                    preservedCharge = ClassFeatureRules.PreservesMagicItemCharge(actor, this.Content, roll);
+                }
+
+                if (!preservedCharge)
+                {
+                    updatedInventory = InventoryRules.UseCharge(updatedInventory, this.Content.Items, entryId, 1).Inventory;
+                }
+
+                msg = preservedCharge
+                    ? $"{actor.Name} uses {item.Name} (Use Magic Device roll {chargeRoll}: no charge expended)."
+                    : $"{actor.Name} uses {item.Name}.";
             }
             else if (item.Type is ItemType.Potion or ItemType.Scroll)
             {
                 updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+                msg = $"{actor.Name} uses {item.Name}.";
             }
-
-            msg = $"{actor.Name} uses {item.Name}.";
+            else
+            {
+                msg = $"{actor.Name} uses {item.Name}.";
+            }
         }
 
         updatedCharacters[actorId] = updatedCharacters[actorId] with { Inventory = updatedInventory };
@@ -15159,8 +15630,7 @@ public sealed class GameServerRuntime
         var ability = ResolveToolAbility(item);
         var dc = Math.Clamp(request.Dc ?? 15, 5, 30);
         var toolId = string.IsNullOrWhiteSpace(item.Mechanics?.ToolProficiencyId) ? item.Id : item.Mechanics!.ToolProficiencyId!;
-        var derived = SkillRules.DeriveProficiencies(actor.ProficiencyGrants);
-        var context = new CheckContext(actor.AbilityScores, actor.Level, derived);
+        var context = ClassFeatureRules.CreateCheckContext(actor, content);
         var modifiers = CharacterEffectRules.GetCheckModifiers(actor, content, null, ability);
         var check = SkillRules.RollToolCheck(context, ability, toolId, dc, modifiers, state.Rng);
         var updatedState = state with
@@ -15170,8 +15640,8 @@ public sealed class GameServerRuntime
         };
         session.SetState(updatedState);
         session.RequestAutosave();
-        var proficiency = derived.Tools.Contains(toolId, StringComparer.OrdinalIgnoreCase)
-            ? derived.ExpertiseTools.Contains(toolId, StringComparer.OrdinalIgnoreCase) ? "expertise" : "proficient"
+        var proficiency = context.Proficiencies.Tools.Contains(toolId, StringComparer.OrdinalIgnoreCase)
+            ? context.Proficiencies.ExpertiseTools.Contains(toolId, StringComparer.OrdinalIgnoreCase) ? "expertise" : "proficient"
             : "untrained";
         var msg = $"{actor.Name} uses {item.Name} ({proficiency} {ability} tool check {check.Total} vs DC {dc}): {(check.Success ? "success" : "failure")}.";
         return this.ActionResult(check.Success, msg, this.BuildGameSnapshot(updatedState));
